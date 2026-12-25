@@ -128,8 +128,8 @@ AI tool.
 
 ### `rules fleet`
 
-Keeps your rules (`~/AGENTS.md`) and skills (`~/.agents/skills`) the same on
-every device, through a private git repo. Nothing is shared until you run `init`
+Keeps your rules (`~/AGENTS.md`), skills (`~/.agents/skills`) and MCP servers
+(`~/.agents/mcp`) the same on every device, through a private git repo. Nothing is shared until you run `init`
 or `join`.
 
 | Command | Who | What |
@@ -139,6 +139,7 @@ or `join`.
 | `rules fleet push` | **human only** | share changes made on this device |
 | `rules fleet pull` | anyone | get changes made on other devices |
 | `rules fleet status` | anyone | what is waiting, in each direction |
+| `rules fleet mcp` | see below | add, remove and list MCP servers |
 
 **Joining.** Where this device and the fleet differ, the fleet's version
 replaces yours. You see the list and confirm first, and your files are copied to
@@ -171,6 +172,52 @@ shaped like a key. The check knows common formats, not every possible one.
 
 **Other tools.** Skills that arrive are linked into `~/.claude/skills` for Claude
 Code. Other tools see them if they read `~/.agents/skills`.
+
+### `rules fleet mcp`
+
+An MCP server gives your agents extra tools. Each AI tool keeps its own list of
+them. This keeps one list and adds every server to Claude Code, Codex and
+opencode, wherever they are installed.
+
+| Command | Who | What |
+|---|---|---|
+| `rules fleet mcp` | anyone | list the servers and what they still need |
+| `rules fleet mcp add <name> ...` | anyone | add a server on this device |
+| `rules fleet mcp remove <name>` | anyone | remove a server from this device |
+| `rules fleet mcp keys [NAME]` | **human only** | type in secret values, or change one |
+
+```sh
+rules fleet mcp add docs --url https://example.com/mcp
+rules fleet mcp add tracker --url https://example.com/mcp \
+  --header 'Authorization: Bearer ${TRACKER_TOKEN}'
+rules fleet mcp add search --env SEARCH_KEY -- npx -y some-search-server
+```
+
+Adding and removing changes this device right away. `rules fleet push` shares it,
+and other devices get it on their next `rules fleet pull`.
+
+**Secrets.** Write a secret as `${NAME}`, or as `--env NAME` with no value. Only
+the name is shared. Each device asks for the value once, with
+`rules fleet mcp keys`, and keeps it in `state/fleet.keys` in your Agent Rules
+install, which only your user can read. The tools need the real value to connect,
+so it is also written to their own config files. A secret typed out in full is
+refused, going by names such as `API_KEY` or `--token`.
+
+**Differences between devices.** `${HOME}` becomes each device's home folder. To
+limit a server, add `--only mac`, `--only linux` or `--only <device name>`. Repeat
+it for more than one. `rules fleet status` shows the device name.
+
+**Servers you already have.** If a tool already has a server with the same name
+that you set up yourself, yours is left alone.
+
+**Signing in.** Servers that use a browser sign-in need one in each tool, on each
+device. The command to run is shown when the server is added.
+
+**Editing.** Each server is a text file in `~/.agents/mcp`. Edit it, then run
+`rules fleet mcp keys` or `rules fleet pull` to apply it.
+
+**opencode** has no command to remove a server. When one goes away, `rules` tells
+you what to delete from its config file.
 
 ## Environment variables
 

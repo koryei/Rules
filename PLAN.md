@@ -41,15 +41,23 @@ rules fleet status                 what is waiting, in each direction
   hold the values.
 - **Leaving things out:** a `.gitignore` in `~/.agents/skills`. It is shared with
   the fleet, so every device leaves out the same files.
+- **MCP servers are one text file each**, in `~/.agents/mcp`, so comparing,
+  conflicts and approval work the same as for skills, with no JSON parser needed.
+- **Values are filled in by `rules`**, not by each tool. Codex and opencode do not
+  read `${NAME}` the way Claude Code does, and tools started from an app icon do
+  not see variables set in a shell.
+- **Codex's config file is edited directly.** `codex mcp add --url` starts a
+  browser sign-in and waits for it, which would hang a pull.
+- **Three tools for now.** Gemini CLI, goose, crush and the rest were not
+  available to test against.
 - **Not shared:** a skill that is a link or its own git repo, and skills that
   live only in `~/.claude/skills`.
 
 ## Steps
 
 - [x] PR 1: rules and skills, with manual push and pull
-- [ ] PR 2: MCP servers: one shared list, added through each tool's own command
-      where it has one, keys entered once per device, entries that apply to some
-      devices only
+- [x] PR 2: MCP servers: one shared list for Claude Code, Codex and opencode,
+      keys entered once per device, entries that apply to some devices only
 - [ ] PR 3: a background pull on a timer, and which devices are behind in
       `rules fleet status`
 

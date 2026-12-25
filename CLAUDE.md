@@ -14,8 +14,10 @@ agent rules.
 - The site is one screen: nav, hero, prompt card, painting behind. The page
   never scrolls; the card scrolls inside itself when the prompt does not fit.
   Check any layout change at phone, tablet, laptop and landscape sizes.
-- `rules fleet` (`bin/fleet.sh`) shares rules and skills between devices through
-  a private git repo. MCP servers and a background pull come next; see `PLAN.md`.
+- `rules fleet` (`bin/fleet.sh`) shares rules, skills and MCP servers between
+  devices through a private git repo. MCP servers (`bin/fleet-mcp.sh`) are
+  written into Claude Code, Codex and opencode. A background pull comes next; see
+  `PLAN.md`.
 - Tests: `test/run.sh` (hooks), `test/install.sh` (installer) and
-  `test/fleet.sh` (fleet). Product and
+  `test/fleet.sh` and `test/fleet-mcp.sh` (fleet). Product and
   design notes: `PRODUCT.md`, `DESIGN.md`.

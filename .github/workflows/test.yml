@@ -33,3 +33,6 @@ jobs:
 
       - name: Fleet tests
         run: ./test/fleet.sh
+
+      - name: Fleet MCP tests
+        run: ./test/fleet-mcp.sh
