@@ -41,6 +41,10 @@ SECRET_NAMES='(^|/)(id_(rsa|dsa|ecdsa|ed25519)|credentials\.json|service-account
 
 # shellcheck source=bin/fleet-mcp.sh
 . "$SELF_DIR/fleet-mcp.sh"
+# shellcheck source=bin/fleet-devices.sh
+. "$SELF_DIR/fleet-devices.sh"
+# shellcheck source=bin/fleet-auto.sh
+. "$SELF_DIR/fleet-auto.sh"
 
 # ------------------------------------------------------------ git access ----
 fgit() { git --git-dir="$FLEET_GIT" "$@"; }
@@ -71,6 +75,29 @@ require_fleet_human() {
   dim "ask the person to run: rules fleet $1"
   exit 1
 }
+
+# Makes sure only one command works on the fleet at a time, so a background pull
+# cannot change files while a person is looking at a push.
+FLEET_LOCK="$STATE/fleet.lock"
+fleet_lock() {
+  local tries=0 owner
+  ensure_dirs
+  until mkdir "$FLEET_LOCK" 2>/dev/null; do
+    owner=$(cat "$FLEET_LOCK/pid" 2>/dev/null)
+    # Left behind by a command that was cut off.
+    if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then fleet_unlock; continue; fi
+    tries=$((tries+1))
+    if [ "$tries" -gt "${FLEET_LOCK_WAIT:-20}" ]; then
+      bad "another rules fleet command is still running"
+      dim "if that is not true, delete the folder $FLEET_LOCK"
+      exit 1
+    fi
+    sleep 1
+  done
+  echo "$$" > "$FLEET_LOCK/pid"
+  trap fleet_unlock EXIT
+}
+fleet_unlock() { rm -f "${FLEET_LOCK:?}/pid"; rmdir "$FLEET_LOCK" 2>/dev/null; }
 
 fleet_connect() {
   local repo=$1
@@ -330,19 +357,20 @@ fleet_list_own() {
 
 # ------------------------------------------------------------- receiving ----
 # Brings the fleet's changes to this device. $1 is who wins a conflict: "fleet",
-# "live", or empty to stop and ask the person to choose.
+# "live", or empty to stop and ask the person to choose. Returns 3 if a person has
+# to settle a conflict, and 4 if a person has to approve something.
 fleet_receive() {
   local winner=$1 result backup=""
   fleet_compare || return 1
 
   if ! fleet_approved "$FLEET_REMOTE"; then
     warn "the fleet was changed without anyone approving it"
-    require_fleet_human pull
+    ( require_fleet_human pull ) || return 4
     printf '\n'
     fgit diff --stat "$(fgit rev-parse -q --verify "$FLEET_BASE" || fgit mktree </dev/null)" \
       "$FLEET_REMOTE" -- $FLEET_PATHS
     fleet_confirm "Approve this for every device?" \
-      "$(fgit rev-parse -q --verify "$FLEET_BASE" || fgit mktree </dev/null)" "$FLEET_REMOTE" || return 1
+      "$(fgit rev-parse -q --verify "$FLEET_BASE" || fgit mktree </dev/null)" "$FLEET_REMOTE" || return 4
     fleet_publish "$FLEET_REMOTE" "chore: approve changes on $(hostname)" || return 1
     audit "fleet: approved changes made outside the CLI"
   fi
@@ -353,12 +381,12 @@ fleet_receive() {
       printf '\n'; fleet_list conflict; printf '\n'
       dim "use the fleet's version:    rules fleet pull --take-fleet"
       dim "keep this device's version: rules fleet pull --keep-mine"
-      return 1
+      return 3
     fi
     if [ "$winner" = "fleet" ]; then
       printf '  These will be replaced by the fleet'"'"'s version. A copy is kept:\n\n'
       fleet_list conflict
-      fleet_confirm "Replace them?" "$FLEET_LIVE" "$FLEET_REMOTE" || return 1
+      fleet_confirm "Replace them?" "$FLEET_LIVE" "$FLEET_REMOTE" || return 3
       backup="$FLEET_BACKUPS/$(date +%Y%m%d-%H%M%S)"
       fleet_backup "$backup" || { bad "could not write the backup, so nothing was changed"; return 1; }
     fi
@@ -378,6 +406,7 @@ fleet_receive() {
   if [ "$(fleet_count outgoing)" -gt 0 ] || [ "$winner" = "live" ]; then
     dim "some changes here are not shared yet. see: rules fleet status"
   fi
+  return 0
 }
 
 # Copies this device's side of every conflict into a folder.
@@ -463,7 +492,8 @@ fleet_init() {
   esac
   warn "use a private repo: anyone who can read it can read everything in it"
   printf '\n'
-  fleet_send
+  fleet_send || return 1
+  fleet_note ok
 }
 
 fleet_join() {
@@ -474,14 +504,17 @@ fleet_join() {
     1) return 1 ;;
     2) bad "that repo is empty. on the device with your setup, run: rules fleet init $1"; return 1 ;;
   esac
-  fleet_receive fleet
+  fleet_receive fleet || return 1
+  fleet_note ok
+  dim "to pull in the background from now on: rules fleet auto on"
 }
 
 fleet_push() {
   require_fleet_human push
   require_joined
   fleet_fetch || return 1
-  fleet_send
+  fleet_send || return 1
+  fleet_note ok
 }
 
 fleet_pull() {
@@ -493,18 +526,25 @@ fleet_pull() {
     *) bad "unknown option: $1"; return 1 ;;
   esac
   require_joined
-  fleet_fetch || return 1
+  fleet_fetch || { fleet_note offline; return 1; }
   fleet_receive "$winner"
+  case $? in
+    0) fleet_note ok ;;
+    3) fleet_note choice; return 1 ;;
+    4) fleet_note approval; return 1 ;;
+    *) fleet_note problem; return 1 ;;
+  esac
 }
 
 fleet_status() {
-  local state
+  local state missing
   require_joined
-  fleet_fetch || dim "showing what was known at the last contact"
+  if fleet_fetch; then fleet_get_notes; else dim "showing what was known at the last contact"; fi
   fleet_compare || return 1
 
   row "repo" "$(fgit remote get-url origin)"
   row "device" "$(hostname)"
+  row "auto" "$(auto_text)"
   printf '\n'
   fleet_approved "$FLEET_REMOTE" || warn "the fleet was changed without anyone approving it"
   if [ "$(grep -cE "^(incoming|outgoing|conflict)$TAB" "$FLEET_PLAN")" -eq 0 ]; then
@@ -519,7 +559,11 @@ fleet_status() {
     esac
     printf '\n'
   done
+  missing=$(mcp_all_missing)
+  [ -n "$missing" ] && warn "MCP servers need values for: $missing. run: rules fleet mcp keys"
   fleet_list_own
+  printf '\n'
+  fleet_list_devices
 }
 
 fleet_help() {
@@ -529,7 +573,9 @@ fleet_help() {
   printf '    join <repo>   every other device                    (human only)\n'
   printf '    push          share changes made here               (human only)\n'
   printf '    pull          get changes made on other devices\n'
-  printf '    status        what is waiting, in each direction\n'
+  printf '    status        what is waiting, and how every device is doing\n'
+  printf '    auto on       pull in the background; also: auto off  (human only)\n'
+  printf '    forget <name> take a retired device off the list    (human only)\n'
   printf '    mcp           add, remove and list MCP servers\n\n'
 }
 
@@ -538,6 +584,8 @@ cmd_fleet() {
   [ $# -gt 0 ] && shift
   banner "fleet"
   printf '\n'
+  # "auto" is not on this list: turning it on runs a pull, which takes the lock.
+  case "$sub" in init|join|push|pull|status|mcp|forget) fleet_lock ;; esac
   case "$sub" in
     init)   fleet_init "$@" ;;
     join)   fleet_join "$@" ;;
@@ -545,6 +593,8 @@ cmd_fleet() {
     pull)   fleet_pull "$@" ;;
     status) fleet_status ;;
     mcp)    fleet_mcp "$@" ;;
+    auto)   fleet_auto "$@" ;;
+    forget) fleet_forget "$@" ;;
     help|-h|--help) fleet_help ;;
     *) bad "unknown fleet command: $sub"; printf '\n'; fleet_help; return 1 ;;
   esac

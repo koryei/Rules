@@ -172,6 +172,8 @@ rules fleet join git@github.com:you/my-fleet.git   # every other device
 ```
 
 After that, `rules fleet push` shares a change and `rules fleet pull` fetches it.
+Run `rules fleet auto on` to pull in the background, and `rules fleet status` to
+see which devices are behind.
 You approve a change once, when you push it, and the other devices accept it.
 It works the same with two devices or twenty.
 
@@ -236,6 +238,8 @@ bin/rules                    the CLI
 bin/sync-agent-rules.sh      fan-out to every agent config
 bin/fleet.sh                 rules fleet: share the setup between devices
 bin/fleet-mcp.sh             rules fleet mcp: one list of MCP servers
+bin/fleet-auto.sh            rules fleet auto: background pulls
+bin/fleet-devices.sh         how every device is doing
 hooks/_dispatch              git hook dispatcher
 hooks/pre-commit             policy hooks
 hooks/commit-msg
@@ -245,6 +249,7 @@ test/run.sh                  hook test suite
 test/install.sh              installer tests
 test/fleet.sh                fleet tests
 test/fleet-mcp.sh            MCP server tests
+test/fleet-auto.sh           background pull and device list tests
 examples/AGENTS.md           a starter rules file
 docs/                        longer explanations
 ```

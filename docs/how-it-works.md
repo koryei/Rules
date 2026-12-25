@@ -146,6 +146,16 @@ to the repo and knows how this works can forge it. Skills can contain scripts
 your agents run, and MCP servers are programs your tools start. Treat write access to the fleet repo like access to your
 devices.
 
+**Background pulls.** A git repo cannot tell a device that something changed, so
+each device has to look. The system scheduler runs one short pull at a time;
+nothing of ours stays running. It runs without a terminal, which is also how an
+agent is recognised, so it can do exactly what an agent can: apply approved
+changes and nothing else.
+
+**The device list.** Each device leaves a one-line note in the repo, under
+`refs/fleet-devices/`, away from the shared setup. Each writes only its own, so
+they cannot conflict.
+
 **MCP servers.** Tools store servers in different formats, so they cannot share
 one file through links the way the rules do. Each server is described once, in
 `~/.agents/mcp`, and written into each tool's own config. `rules` remembers which

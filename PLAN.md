@@ -50,6 +50,12 @@ rules fleet status                 what is waiting, in each direction
   browser sign-in and waits for it, which would hang a pull.
 - **Three tools for now.** Gemini CLI, goose, crush and the rest were not
   available to test against.
+- **Background pulls use the system scheduler**, not a program that stays
+  running. A repo cannot notify a device, so checking on a timer is the only way.
+- **Nothing is pushed in the background.** Sharing is an approval, and an approval
+  needs a person.
+- **Device notes live in their own place** in the repo (`refs/fleet-devices/`), one
+  per device, so they never conflict or count as a change to the setup.
 - **Not shared:** a skill that is a link or its own git repo, and skills that
   live only in `~/.claude/skills`.
 
@@ -58,8 +64,9 @@ rules fleet status                 what is waiting, in each direction
 - [x] PR 1: rules and skills, with manual push and pull
 - [x] PR 2: MCP servers: one shared list for Claude Code, Codex and opencode,
       keys entered once per device, entries that apply to some devices only
-- [ ] PR 3: a background pull on a timer, and which devices are behind in
+- [x] PR 3: a background pull on a timer, and which devices are behind in
       `rules fleet status`
+- [ ] Try it on a real Mac: launchd and the Mac versions of `sed`, `awk` and `cp`
 
 ---
 

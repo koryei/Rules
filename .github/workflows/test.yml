@@ -36,3 +36,6 @@ jobs:
 
       - name: Fleet MCP tests
         run: ./test/fleet-mcp.sh
+
+      - name: Fleet background tests
+        run: ./test/fleet-auto.sh

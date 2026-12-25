@@ -19,6 +19,7 @@ free, and it should stay that way.
 ./test/install.sh
 ./test/fleet.sh
 ./test/fleet-mcp.sh
+./test/fleet-auto.sh
 ```
 
 All tests must pass. If you add a hook behaviour, add a test for it.
