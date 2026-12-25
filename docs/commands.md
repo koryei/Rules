@@ -121,8 +121,25 @@ Create a starter `~/AGENTS.md` if you do not have one.
 
 ### `rules sync`
 
-Re-link the rules file into every agent config. Run this after installing a new
-AI tool.
+Link the rules file into every supported AI tool on this machine. Run it after
+installing a new one. A tool counts as installed if its command is found, or if
+its settings folder has files in it. Links for tools that are not installed are
+removed.
+
+A tool that has its own rules file is left alone. See `rules import`.
+
+### `rules import`
+
+**Human only.** If you already wrote rules for a tool, this shows them and asks
+what to do:
+
+- **Add** them to the shared rules, so every tool follows them. They get their
+  own section, such as "From Gemini CLI".
+- **Drop** them, and use only the shared rules.
+- **Skip**, and leave that file as it is.
+
+The original is copied to the `state/imported/` folder of your Agent Rules
+install before anything changes.
 
 ## Several devices
 

@@ -14,11 +14,14 @@ agent rules.
 - The site is one screen: nav, hero, prompt card, painting behind. The page
   never scrolls; the card scrolls inside itself when the prompt does not fit.
   Check any layout change at phone, tablet, laptop and landscape sizes.
+- The supported AI tools are listed once, in `bin/tools.sh`. Only tools found on
+  the machine are linked. `bin/import.sh` brings in rules they already have.
 - `rules fleet` (`bin/fleet.sh`) shares rules, skills and MCP servers between
   devices through a private git repo. MCP servers (`bin/fleet-mcp.sh`) are
   written into Claude Code, Codex and opencode. `bin/fleet-auto.sh` pulls on a
   timer and `bin/fleet-devices.sh` lists how each device is doing. Decisions are
   in `PLAN.md`.
-- Tests: `test/run.sh` (hooks), `test/install.sh` (installer) and
-  `test/fleet*.sh` (fleet). Product and
+- Tests: `test/run.sh` (hooks), `test/install.sh` (installer),
+  `test/tools.sh` (tools and import) and `test/fleet*.sh` (fleet). Shared helpers
+  are in `test/lib.sh`. Product and
   design notes: `PRODUCT.md`, `DESIGN.md`.

@@ -5,7 +5,7 @@
 #
 # Claude Code, Codex and opencode are replaced by small stand-ins that behave
 # the way the real commands were seen to. Everything runs in throwaway folders.
-. "$(dirname "${BASH_SOURCE[0]}")/fleet-lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # Each stand-in keeps its servers where the tests can read them.
 mkdir -p "$ROOT/tools"

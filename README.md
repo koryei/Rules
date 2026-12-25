@@ -17,7 +17,7 @@ Agents can propose changes. Only you can apply them.
   ────────────────────────────────────────────────────────────
    rules       ~/AGENTS.md
    approved    163 lines · 13 sections · edited 2h ago
-   tools       9/9 linked
+   tools       4/4 linked
    hooks       3 active
    proposals   none waiting
   ────────────────────────────────────────────────────────────
@@ -65,7 +65,10 @@ git clone https://github.com/koryei/rules ~/.config/git-policy
 
 The installer links `rules` into `~/.local/bin` (usually already on your
 `PATH`), creates `~/AGENTS.md` if you do not have one, and links it into every
-agent config it finds.
+supported AI tool it finds on your machine.
+
+Already have rules in one of those tools? They are left alone. `rules import`
+shows them to you and moves the ones you want into the shared file.
 
 It never replaces your git setup. If git already has a global hooks path, or
 `~/.git-hooks` holds hooks or a dispatcher of yours, the installer leaves them
@@ -148,6 +151,7 @@ project/AGENTS.md   or   project/CLAUDE.md     <- wins
 | `rules edit` | **human only** | edit sections in-terminal |
 | `rules review` | **human only** | accept or reject proposals |
 | `rules approve` | **human only** | mark current content approved |
+| `rules import` | **human only** | bring in rules a tool already has |
 | `rules propose` | agents | write a change request, applies nothing |
 | `rules show` | anyone | print the rules |
 | `rules check` | anyone | health check |
@@ -235,7 +239,9 @@ For the layer that cannot be bypassed at all, use GitHub rulesets:
 
 ```
 bin/rules                    the CLI
-bin/sync-agent-rules.sh      fan-out to every agent config
+bin/tools.sh                 the supported AI tools
+bin/sync-agent-rules.sh      link the rules into each of them
+bin/import.sh                rules import
 bin/fleet.sh                 rules fleet: share the setup between devices
 bin/fleet-mcp.sh             rules fleet mcp: one list of MCP servers
 bin/fleet-auto.sh            rules fleet auto: background pulls
@@ -247,6 +253,7 @@ hooks/pre-push
 scripts/apply-github-ruleset.sh   GitHub-side enforcement
 test/run.sh                  hook test suite
 test/install.sh              installer tests
+test/tools.sh                tool detection and import tests
 test/fleet.sh                fleet tests
 test/fleet-mcp.sh            MCP server tests
 test/fleet-auto.sh           background pull and device list tests

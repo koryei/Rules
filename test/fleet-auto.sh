@@ -5,7 +5,7 @@
 #
 # The schedulers (systemd, launchd) are replaced by small stand-ins, so nothing
 # is ever scheduled on your machine. Everything runs in throwaway folders.
-. "$(dirname "${BASH_SOURCE[0]}")/fleet-lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 mkdir -p "$ROOT/tools"
 stand_in() { cat > "$ROOT/tools/$1"; chmod +x "$ROOT/tools/$1"; }

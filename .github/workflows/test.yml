@@ -44,6 +44,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./test/install.sh
 
+      - name: Tool tests
+        if: ${{ !cancelled() }}
+        run: ./test/tools.sh
+
       - name: Fleet tests
         if: ${{ !cancelled() }}
         run: ./test/fleet.sh

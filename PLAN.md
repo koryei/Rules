@@ -3,34 +3,30 @@
 Goal: a stranger can install Agent Rules, trust it with their setup, update it
 and remove it.
 
-## Must have
+One pull request per version. Each runs on Linux and a Mac before it merges.
 
-- [ ] Mac testing: every suite on a Mac in CI, plus one real background pull
-      through launchd
-- [ ] Real use: fleet sync on a Mac and a homeserver for one to two weeks, through
-      a real GitHub repo
-- [ ] `rules uninstall`: undo the git settings, tool links, hooks and timers
-- [ ] Safe updates: `rules update`, and a format version in the fleet repo, so an
-      older device says "update Agent Rules" instead of reporting unapproved
+- [x] **0.2** Fleet sync, and every test suite on a Mac
+- [x] **0.3** Installing: only link tools that are used, import rules they have
+- [ ] **0.4** Leaving: `rules uninstall`, `rules fleet leave`
+- [ ] **0.5** Updating: `rules update`, and a format version in the fleet repo, so
+      an older device says "update Agent Rules" instead of reporting unapproved
       changes
-- [ ] `rules fleet leave`: disconnect a device
+- [ ] **0.6** `rules undo`: go back to the previous approved rules
+- [ ] **0.7** Git hooks: file names with spaces, and block history from any
+      install folder
+- [ ] **0.8** Signed approvals, so write access to the fleet repo is not enough to
+      fake one
+- [ ] **0.9** Import MCP servers a tool already has
+- [ ] **1.0** Website, `SECURITY.md`, a protected `main`, and one to two weeks of
+      real use on a Mac and a homeserver
 
-## Should have
-
-- [ ] Signed approvals, so write access to the fleet repo is not enough to fake one
-- [ ] Import MCP servers a tool already has
-- [ ] Fleet sync on the website
-
-## Can wait
+## After 1.0
 
 - MCP servers for Gemini CLI, goose and other tools
 - Skills that exist only in `~/.claude/skills`
+- Linking Cursor
+- Fleets shared by a team
 - Windows
-
-## Order
-
-0.2.0 is out. The must-haves become 0.3.0. If that holds up in real use, it
-becomes 1.0.
 
 ---
 

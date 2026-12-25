@@ -35,7 +35,7 @@ new_home_elsewhere() {
 }
 
 in_home() {
-  env -i HOME="$H" PATH="$H/.local/bin:$PATH" TERM=dumb GIT_CONFIG_NOSYSTEM=1 "$@" </dev/null
+  env -i HOME="$H" PATH="$H/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb GIT_CONFIG_NOSYSTEM=1 "$@" </dev/null
 }
 
 install_from() { OUT="$(in_home "$1" 2>&1)"; STATUS=$?; }

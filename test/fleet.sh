@@ -5,7 +5,7 @@
 #
 # Each device is a throwaway HOME and the "remote" is a local bare repo. Your
 # real files and git config are never touched. Exits non-zero on failure.
-. "$(dirname "${BASH_SOURCE[0]}")/fleet-lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # Changes the fleet repo directly, the way someone going around the CLI would.
 tamper() {
