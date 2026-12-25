@@ -2,6 +2,29 @@
 
 What changed in each version, newest first.
 
+## 1.0.0
+
+One setup for every AI tool, on every device, that only you can change.
+
+There are no new commands since 0.9.0. This version means the ones there are will
+keep working the way they do now. If something has to change in a way that breaks
+your setup, the first number goes up, and the notes say what to do.
+
+**What it does**
+
+- One rules file for nine AI tools. Agents propose changes, you apply them, and
+  `rules undo` takes them back.
+- Git hooks that block common mistakes and leaked keys.
+- `rules fleet` keeps rules, skills and MCP servers the same on every device, with
+  signed approvals.
+- `rules update` and `rules uninstall`, so it is easy to keep current and easy to
+  leave.
+
+**Also new**
+
+- The website shows how to set up more than one device.
+- `SECURITY.md` says how to report a problem, and what is not protected.
+
 ## 0.9.0
 
 Start from the MCP servers you already have.
