@@ -124,6 +124,54 @@ Create a starter `~/AGENTS.md` if you do not have one.
 Re-link the rules file into every agent config. Run this after installing a new
 AI tool.
 
+## Several devices
+
+### `rules fleet`
+
+Keeps your rules (`~/AGENTS.md`) and skills (`~/.agents/skills`) the same on
+every device, through a private git repo. Nothing is shared until you run `init`
+or `join`.
+
+| Command | Who | What |
+|---|---|---|
+| `rules fleet init <repo>` | **human only** | first device: put this setup in an empty repo |
+| `rules fleet join <repo>` | **human only** | every other device: get the setup |
+| `rules fleet push` | **human only** | share changes made on this device |
+| `rules fleet pull` | anyone | get changes made on other devices |
+| `rules fleet status` | anyone | what is waiting, in each direction |
+
+**Joining.** Where this device and the fleet differ, the fleet's version
+replaces yours. You see the list and confirm first, and your files are copied to
+the `state/fleet-backup/` folder of your Agent Rules install. Skills that only
+this device has stay where they are.
+
+**Removing.** If you delete a skill and push, the next pull deletes it on the
+other devices too. It stays in the repo's history.
+
+**Conflicts.** If the same skill, or the rules, changed both here and in the
+fleet, `pull` changes nothing and asks you to choose:
+
+```sh
+rules fleet pull --take-fleet   # use the fleet's version, keep a copy of yours
+rules fleet pull --keep-mine    # keep yours, then share it with: rules fleet push
+```
+
+**Leaving things out.** List them in `~/.agents/skills/.gitignore`. That file is
+shared too, so every device leaves out the same things. Leaving out something
+you already shared removes it from the other devices on their next pull.
+
+Always left out:
+
+- skills that are links, or git repos of their own
+- `.env` files, `node_modules`, `.venv`, `__pycache__` and system clutter
+- skills that exist only in `~/.claude/skills`
+
+**Secrets.** A push stops if a file is named like a secret or contains something
+shaped like a key. The check knows common formats, not every possible one.
+
+**Other tools.** Skills that arrive are linked into `~/.claude/skills` for Claude
+Code. Other tools see them if they read `~/.agents/skills`.
+
 ## Environment variables
 
 | Variable | Effect |
@@ -134,6 +182,6 @@ AI tool.
 | `NO_COLOR=1` | Disable colour |
 | `GIT_POLICY_ALLOW_MAIN=1` | Allow one commit on a protected branch |
 | `GIT_POLICY_ALLOW_PUSH_MAIN=1` | Allow one push to a protected branch |
-| `GIT_POLICY_SKIP_SECRET_SCAN=1` | Skip the secret scan for one commit |
+| `GIT_POLICY_SKIP_SECRET_SCAN=1` | Skip the secret scan for one commit or `rules fleet push` |
 
 Force-pushing a protected branch has no override.

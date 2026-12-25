@@ -119,6 +119,33 @@ and blocking branch deletion.
 Note: rulesets on **private** repos need a paid GitHub plan. Public repos are
 free.
 
+## 5. The fleet
+
+`rules fleet` is optional. It shares the rules and skills between devices through
+one private git repo. For the rules file and for each skill, it compares three
+versions:
+
+| Version | What it is |
+|---|---|
+| base | what this device and the fleet last agreed on |
+| live | what is on this device now |
+| fleet | what the repo holds now |
+
+Changed only on this device: waiting to be pushed. Changed only in the fleet:
+waiting to be pulled. Changed in both: a conflict, and you pick a side. Two
+versions are never blended, because nobody would have approved the result.
+
+**Approval travels with the content.** When you push, a file named `approved` is
+saved next to the setup. It holds a fingerprint of exactly what you said yes to.
+On a pull, the device compares the two. If they match, it applies the content
+and marks the rules as approved. If they do not, someone changed the repo without
+the CLI, and nothing is applied until a person reads it and approves.
+
+**What this cannot do.** The fingerprint is not a signature. Anyone who can write
+to the repo and knows how this works can forge it, and skills can contain
+scripts your agents run. Treat write access to the fleet repo like access to your
+devices.
+
 ## The proposal flow
 
 ```

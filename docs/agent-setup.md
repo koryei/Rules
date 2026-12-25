@@ -33,7 +33,8 @@ Do not edit ~/AGENTS.md directly. If you want to change the rules, run
      reports
 3. Print the dashboard.
 
-Nothing is pushed anywhere. Nothing leaves your machine.
+Nothing is pushed anywhere. Nothing leaves your machine, unless you later turn on
+`rules fleet` yourself to share your setup between devices.
 
 ## Why the last paragraph matters
 

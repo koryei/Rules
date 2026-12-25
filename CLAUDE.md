@@ -14,5 +14,8 @@ agent rules.
 - The site is one screen: nav, hero, prompt card, painting behind. The page
   never scrolls; the card scrolls inside itself when the prompt does not fit.
   Check any layout change at phone, tablet, laptop and landscape sizes.
-- Tests: `test/run.sh` (hooks) and `test/install.sh` (installer). Product and
+- `rules fleet` (`bin/fleet.sh`) shares rules and skills between devices through
+  a private git repo. MCP servers and a background pull come next; see `PLAN.md`.
+- Tests: `test/run.sh` (hooks), `test/install.sh` (installer) and
+  `test/fleet.sh` (fleet). Product and
   design notes: `PRODUCT.md`, `DESIGN.md`.

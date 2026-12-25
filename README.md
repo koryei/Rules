@@ -157,8 +157,28 @@ project/AGENTS.md   or   project/CLAUDE.md     <- wins
 | `rules test` | anyone | run the hook test suite |
 | `rules sync` | anyone | re-link after installing a new tool |
 | `rules init` | anyone | create a starter rules file |
+| `rules fleet` | see below | same rules and skills on every device |
 
 Full reference: [docs/commands.md](docs/commands.md)
+
+## More than one device
+
+`rules fleet` keeps your rules and skills the same on every device you own,
+through a private git repo. It is off until you turn it on.
+
+```sh
+rules fleet init git@github.com:you/my-fleet.git   # the device with your setup
+rules fleet join git@github.com:you/my-fleet.git   # every other device
+```
+
+After that, `rules fleet push` shares a change and `rules fleet pull` fetches it.
+You approve a change once, when you push it, and the other devices accept it.
+It works the same with two devices or twenty.
+
+Use a **private** repo: whoever can read it can read your rules and skills. A
+push stops if a file looks like it holds a password or key.
+
+MCP servers are not shared yet. Details: [docs/commands.md](docs/commands.md#rules-fleet)
 
 ## Editing
 
@@ -204,6 +224,7 @@ For the layer that cannot be bypassed at all, use GitHub rulesets:
 ```
 bin/rules                    the CLI
 bin/sync-agent-rules.sh      fan-out to every agent config
+bin/fleet.sh                 rules fleet: share the setup between devices
 hooks/_dispatch              git hook dispatcher
 hooks/pre-commit             policy hooks
 hooks/commit-msg
@@ -211,6 +232,7 @@ hooks/pre-push
 scripts/apply-github-ruleset.sh   GitHub-side enforcement
 test/run.sh                  hook test suite
 test/install.sh              installer tests
+test/fleet.sh                fleet tests
 examples/AGENTS.md           a starter rules file
 docs/                        longer explanations
 ```
