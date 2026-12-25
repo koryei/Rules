@@ -8,14 +8,23 @@ RED=$(printf '\033[31m'); YEL=$(printf '\033[33m'); DIM=$(printf '\033[2m'); RST
 
 fail() {
   printf '\n%sx git-policy:%s %s\n' "$RED" "$RST" "$1" >&2
-  _log="$HOME/.config/git-policy/state/blocks.log"
+  # Next to this hooks folder, wherever Agent Rules was installed.
+  _log="$(dirname "$0")/../state/blocks.log"
   mkdir -p "$(dirname "$_log")" 2>/dev/null
   printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$0")" "$1" >> "$_log" 2>/dev/null
 }
 note() { printf '%s  %s%s\n' "$DIM" "$1" "$RST" >&2; }
 
 branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo "")
-staged=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || echo "")
+# One name per line. "-z" keeps git from rewriting names that have accents.
+staged=$(git diff --cached --name-only -z --diff-filter=ACMR 2>/dev/null | tr '\0' '\n')
+
+# From here on, lists are split at line ends only, so a name can hold spaces.
+# "set -f" keeps a name like "*.txt" from turning into a list of files.
+NL='
+'
+IFS=$NL
+set -f
 
 # ---------------------------------------------------------------- 1. branch
 if [ "${GIT_POLICY_ALLOW_MAIN:-0}" != "1" ] \
@@ -45,12 +54,12 @@ for f in $staged; do
     .env.example|.env.sample|.env.template|.env.dist) continue ;;
   esac
   case "$f" in
-    .env|*/.env|.env.*|*/.env.*) bad_names="$bad_names $f" ;;
-    *.pem|*.key|*.p12|*.pfx|*.keystore|*.jks) bad_names="$bad_names $f" ;;
-    id_rsa|id_dsa|id_ecdsa|id_ed25519|*/id_rsa|*/id_dsa|*/id_ecdsa|*/id_ed25519) bad_names="$bad_names $f" ;;
-    credentials.json|*/credentials.json) bad_names="$bad_names $f" ;;
-    .npmrc|*/.npmrc|.pypirc|*/.pypirc|.netrc|*/.netrc) bad_names="$bad_names $f" ;;
-    service-account*.json|*/service-account*.json) bad_names="$bad_names $f" ;;
+    .env|*/.env|.env.*|*/.env.*) bad_names="$bad_names$NL$f" ;;
+    *.pem|*.key|*.p12|*.pfx|*.keystore|*.jks) bad_names="$bad_names$NL$f" ;;
+    id_rsa|id_dsa|id_ecdsa|id_ed25519|*/id_rsa|*/id_dsa|*/id_ecdsa|*/id_ed25519) bad_names="$bad_names$NL$f" ;;
+    credentials.json|*/credentials.json) bad_names="$bad_names$NL$f" ;;
+    .npmrc|*/.npmrc|.pypirc|*/.pypirc|.netrc|*/.netrc) bad_names="$bad_names$NL$f" ;;
+    service-account*.json|*/service-account*.json) bad_names="$bad_names$NL$f" ;;
   esac
 done
 if [ -n "$bad_names" ]; then
@@ -83,11 +92,12 @@ big=""
 for f in $staged; do
   size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
   if [ "$size" -gt 5242880 ]; then
-    big="$big $f($((size / 1048576))MB)"
+    big="$big$NL$f ($((size / 1048576))MB)"
   fi
 done
 if [ -n "$big" ]; then
-  fail "staged files exceed 5MB:$big"
+  fail "staged files exceed 5MB:"
+  for f in $big; do note "  $f"; done
   note "use Git LFS:  git lfs track '<pattern>'"
   exit 1
 fi
@@ -102,15 +112,16 @@ fi
 junk=""
 for f in $staged; do
   case "$f" in
-    .DS_Store|*/.DS_Store|Thumbs.db|*/Thumbs.db) junk="$junk $f" ;;
-    node_modules/*|*/node_modules/*) junk="$junk $f" ;;
-    dist/*|*/dist/*|build/*|*/build/*) junk="$junk $f" ;;
-    __pycache__/*|*/__pycache__/*|*.pyc) junk="$junk $f" ;;
-    .venv/*|*/.venv/*|venv/*|*/venv/*) junk="$junk $f" ;;
+    .DS_Store|*/.DS_Store|Thumbs.db|*/Thumbs.db) junk="$junk$NL$f" ;;
+    node_modules/*|*/node_modules/*) junk="$junk$NL$f" ;;
+    dist/*|*/dist/*|build/*|*/build/*) junk="$junk$NL$f" ;;
+    __pycache__/*|*/__pycache__/*|*.pyc) junk="$junk$NL$f" ;;
+    .venv/*|*/.venv/*|venv/*|*/venv/*) junk="$junk$NL$f" ;;
   esac
 done
 if [ -n "$junk" ]; then
-  fail "staged build/OS artifacts:$junk"
+  fail "staged build/OS artifacts:"
+  for f in $junk; do note "  $f"; done
   note "unstage them and add the pattern to .gitignore"
   exit 1
 fi

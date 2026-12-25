@@ -9,7 +9,8 @@ RED=$(printf '\033[31m'); DIM=$(printf '\033[2m'); RST=$(printf '\033[0m')
 
 fail() {
   printf '\n%sx git-policy:%s %s\n' "$RED" "$RST" "$1" >&2
-  _log="$HOME/.config/git-policy/state/blocks.log"
+  # Next to this hooks folder, wherever Agent Rules was installed.
+  _log="$(dirname "$0")/../state/blocks.log"
   mkdir -p "$(dirname "$_log")" 2>/dev/null
   printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "$0")" "$1" >> "$_log" 2>/dev/null
 }

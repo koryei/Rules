@@ -2,6 +2,15 @@
 
 What changed in each version, newest first.
 
+## 0.7.0
+
+Git hooks that read every file name correctly.
+
+- The 5 MB limit applies to files with spaces in their name.
+- Key files are found in folders with accents in their name.
+- A harmless file such as `notes about .env` is no longer blocked.
+- `rules hooks` lists recent blocks wherever Agent Rules is installed.
+
 ## 0.6.0
 
 A way back.
