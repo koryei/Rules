@@ -48,6 +48,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./test/tools.sh
 
+      - name: Update tests
+        if: ${{ !cancelled() }}
+        run: ./test/update.sh
+
       - name: Fleet tests
         if: ${{ !cancelled() }}
         run: ./test/fleet.sh

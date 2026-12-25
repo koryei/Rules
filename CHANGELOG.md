@@ -2,6 +2,15 @@
 
 What changed in each version, newest first.
 
+## 0.5.0
+
+Updating without surprises.
+
+- **`rules update`** shows what changed and moves to the newest release.
+- The fleet repo now says which format it uses. A device that is too old asks for
+  an update, instead of misreading the setup. Update every device to 0.5.0 before
+  moving any of them to a later version.
+
 ## 0.4.0
 
 Leaving is as easy as joining.

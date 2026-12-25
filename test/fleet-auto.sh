@@ -133,6 +133,25 @@ person mac "y
 background server
 t "once approved elsewhere, they arrive" "obey me" "$(rules_text server)"
 
+# --- a fleet made by a newer version
+rm -rf "$work"
+git clone -q -b fleet "$REMOTE" "$work"
+t "the fleet says which format it uses" 1 "$(cat "$work/format")"
+newer() { echo "$1" > "$work/format"; git -C "$work" -c core.hooksPath=/dev/null -c user.name=x -c user.email=x@x \
+  commit -qam "chore: format" && git -C "$work" -c core.hooksPath=/dev/null push -q; }
+newer 99
+skill server alpha "mine"
+person server "" fleet pull --keep-mine
+t "a device that is too old asks for an update" "1 yes" "$STATUS $(said 'rules update')"
+background server
+agent server
+t "the dashboard asks for an update" yes "$(said 'Agent Rules needs an update')"
+person server "y
+" fleet push
+t "a device that is too old cannot push" "1 99" "$STATUS $(git --git-dir="$REMOTE" show fleet:format)"
+skill server alpha "from mac"
+newer 1
+
 # --- trouble
 mv "$REMOTE" "$REMOTE.away"
 background server

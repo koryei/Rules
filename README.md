@@ -74,6 +74,8 @@ It never replaces your git setup. If git already has a global hooks path, or
 `~/.git-hooks` holds hooks or a dispatcher of yours, the installer leaves them
 alone and tells you which hooks are inactive. `rules hooks` shows the same.
 
+To update, run `rules update`. It shows what changed and asks first.
+
 To remove it again, run `rules uninstall`. It undoes the changes above and leaves
 your rules, skills and MCP servers where they are.
 
@@ -164,6 +166,7 @@ project/AGENTS.md   or   project/CLAUDE.md     <- wins
 | `rules test` | anyone | run the hook test suite |
 | `rules sync` | anyone | re-link after installing a new tool |
 | `rules init` | anyone | create a starter rules file |
+| `rules update` | **human only** | move to the newest release |
 | `rules uninstall` | **human only** | remove Agent Rules, keep your rules |
 | `rules fleet` | see below | same rules, skills and MCP servers on every device |
 
@@ -246,6 +249,7 @@ bin/rules                    the CLI
 bin/tools.sh                 the supported AI tools
 bin/sync-agent-rules.sh      link the rules into each of them
 bin/import.sh                rules import
+bin/update.sh                rules update
 bin/uninstall.sh             rules uninstall
 bin/fleet.sh                 rules fleet: share the setup between devices
 bin/fleet-mcp.sh             rules fleet mcp: one list of MCP servers
@@ -259,6 +263,7 @@ scripts/apply-github-ruleset.sh   GitHub-side enforcement
 test/run.sh                  hook test suite
 test/install.sh              installer tests
 test/tools.sh                tool detection and import tests
+test/update.sh               update tests
 test/fleet.sh                fleet tests
 test/fleet-mcp.sh            MCP server tests
 test/fleet-auto.sh           background pull and device list tests

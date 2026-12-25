@@ -128,6 +128,18 @@ removed.
 
 A tool that has its own rules file is left alone. See `rules import`.
 
+### `rules update`
+
+**Human only.** Shows what changed since your version and, if you say yes, moves
+to the newest release. Only releases are installed, never unfinished work. If you
+changed the Agent Rules code yourself, it is left alone.
+
+`rules update --check` only tells you whether there is something newer. Anyone
+can run it.
+
+If your fleet was last changed by a newer version, commands on this device stop
+and ask you to update first, so nothing is misread.
+
 ### `rules uninstall`
 
 **Human only.** Removes the `rules` command, the git hooks it installed, and this
