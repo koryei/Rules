@@ -8,6 +8,7 @@
 #   rules show         print the rules
 #   rules check        link health + unapproved-edit detection
 #   rules sync         re-link into every agent config
+#   rules fleet        same rules and skills on every device
 #   rules project      which rules file wins in this directory
 #   rules hooks        hook status
 #   rules test         run the hook test suite
@@ -922,7 +923,8 @@ cmd_help() {
 
   printf '  %sSetup%s\n' "$C_B" "$C_RST"
   printf '    %sinit%s       create a starter rules file\n' "$C_C" "$C_RST"
-  printf '    %ssync%s       re-link into every agent config\n\n' "$C_C" "$C_RST"
+  printf '    %ssync%s       re-link into every agent config\n' "$C_C" "$C_RST"
+  printf '    %sfleet%s      same rules and skills on every device\n\n' "$C_C" "$C_RST"
 
   printf '  %sExamples%s\n' "$C_B" "$C_RST"
   printf '    %srules propose --section "Branch names" < new.txt%s\n' "$C_D" "$C_RST"
@@ -931,6 +933,10 @@ cmd_help() {
   printf '  %sEditing the global rules always requires a human.%s\n' "$C_Y" "$C_RST"
   printf '  Agents are refused and pointed at %srules propose%s.\n\n' "$C_C" "$C_RST"
 }
+
+# --------------------------------------------------------------- fleet ------
+# shellcheck source=bin/fleet.sh
+. "$SELF_DIR/fleet.sh"
 
 # -------------------------------------------------------------- dispatch ----
 ui_init
@@ -947,6 +953,7 @@ case "$cmd" in
   path)    cmd_path ;;
   check)   cmd_check ;;
   sync)    cmd_sync ;;
+  fleet)   cmd_fleet "$@" ;;
   project) cmd_project ;;
   hooks)   cmd_hooks ;;
   log)     cmd_log ;;

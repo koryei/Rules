@@ -46,7 +46,7 @@ rules fleet status                 what is waiting, in each direction
 
 ## Steps
 
-- [ ] PR 1: rules and skills, with manual push and pull
+- [x] PR 1: rules and skills, with manual push and pull
 - [ ] PR 2: MCP servers: one shared list, added through each tool's own command
       where it has one, keys entered once per device, entries that apply to some
       devices only

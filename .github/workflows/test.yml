@@ -30,3 +30,6 @@ jobs:
 
       - name: Installer tests
         run: ./test/install.sh
+
+      - name: Fleet tests
+        run: ./test/fleet.sh
