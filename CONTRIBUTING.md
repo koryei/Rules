@@ -22,6 +22,9 @@ free, and it should stay that way.
 ./test/fleet-auto.sh
 ```
 
+CI runs these on Linux and on a Mac. `test/mac-timer.sh` only runs there, because
+it schedules a real job.
+
 All tests must pass. If you add a hook behaviour, add a test for it.
 
 ## What is welcome

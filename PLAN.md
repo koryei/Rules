@@ -1,4 +1,40 @@
-# Plan: fleet sync
+# Plan: version 1.0
+
+Goal: a stranger can install Agent Rules, trust it with their setup, update it
+and remove it.
+
+## Must have
+
+- [ ] Mac testing: every suite on a Mac in CI, plus one real background pull
+      through launchd
+- [ ] Real use: fleet sync on a Mac and a homeserver for one to two weeks, through
+      a real GitHub repo
+- [ ] `rules uninstall`: undo the git settings, tool links, hooks and timers
+- [ ] Safe updates: `rules update`, and a format version in the fleet repo, so an
+      older device says "update Agent Rules" instead of reporting unapproved
+      changes
+- [ ] `rules fleet leave`: disconnect a device
+
+## Should have
+
+- [ ] Signed approvals, so write access to the fleet repo is not enough to fake one
+- [ ] Import MCP servers a tool already has
+- [ ] Fleet sync on the website
+
+## Can wait
+
+- MCP servers for Gemini CLI, goose and other tools
+- Skills that exist only in `~/.claude/skills`
+- Windows
+
+## Order
+
+0.2.0 is out. The must-haves become 0.3.0. If that holds up in real use, it
+becomes 1.0.
+
+---
+
+# Done: fleet sync (0.2.0)
 
 Goal: rules, skills and MCP servers are the same on every device a person owns,
 whether that is a Mac and a homeserver or twelve machines. A change is approved
@@ -66,7 +102,6 @@ rules fleet status                 what is waiting, in each direction
       keys entered once per device, entries that apply to some devices only
 - [x] PR 3: a background pull on a timer, and which devices are behind in
       `rules fleet status`
-- [ ] Try it on a real Mac: launchd and the Mac versions of `sed`, `awk` and `cp`
 
 ---
 
