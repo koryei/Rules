@@ -52,6 +52,8 @@ install_here
 t "fresh install succeeds" 0 "$STATUS"
 t "fresh install sets the hooks path" "$H/.git-hooks" "$(hooks_path)"
 t "fresh install passes the health check" 0 "$(check_status)"
+install_from rules
+t "the dashboard says when the rules were edited" yes "$(said 'edited just now')"
 install_here
 t "second run keeps the same hooks path" "$H/.git-hooks" "$(hooks_path)"
 t "second run still passes the health check" 0 "$(check_status)"

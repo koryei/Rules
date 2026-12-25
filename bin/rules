@@ -244,7 +244,8 @@ hook_summary() {
 
 
 # ------------------------------------------------------------- helpers ------
-mtime() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null || echo 0; }
+# Linux first: there, the Mac form means something else and prints extra text.
+mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
 ago() {
   local d=$(( $(date +%s) - $1 ))
   if   [ "$d" -lt 60 ];    then echo "just now"
