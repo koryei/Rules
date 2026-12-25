@@ -193,9 +193,25 @@ or `join`.
 | `rules fleet status` | anyone | what is waiting, and how every device is doing |
 | `rules fleet auto on [minutes]` | **human only** | pull in the background, every 30 minutes unless you say otherwise |
 | `rules fleet auto off` | **human only** | stop pulling in the background |
-| `rules fleet forget <device>` | **human only** | take a retired device off the list |
+| `rules fleet trust <device>` | **human only** | let another device share changes |
+| `rules fleet forget <device>` | **human only** | remove a retired, lost or stolen device |
 | `rules fleet leave` | **human only** | disconnect this device, keep its files |
 | `rules fleet mcp` | see below | add, remove and list MCP servers |
+
+**Trust.** Every approval is signed by the device it was made on. When you join, you
+see a code for each device that may approve. Compare it with the code that
+`rules fleet status` shows on that device, to be sure it is your fleet.
+
+A device that just joined can get changes but not share them. To allow that, run
+this on a device that already can, and compare codes again:
+
+```sh
+rules fleet trust homeserver
+```
+
+**A lost or stolen device.** Run `rules fleet forget <device>` on a trusted one.
+From then on, your other devices refuse what it signs once they have pulled that
+change. Also take away its access to the repo.
 
 **Joining.** Where this device and the fleet differ, the fleet's version
 replaces yours. You see the list and confirm first, and your files are copied to
@@ -260,8 +276,7 @@ are never pushed on their own.
 
 A device reports after each pull and push. "Seen" is refreshed every six hours at
 most, so a few hours is normal. A device's name and the version it has are stored
-in the fleet repo. `rules fleet forget <device>` removes a device you no longer
-use; it does not touch that device's files or its access to the repo.
+in the fleet repo.
 
 ### `rules fleet mcp`
 

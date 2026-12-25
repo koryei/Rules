@@ -14,7 +14,7 @@ One pull request per version. Each runs on Linux and a Mac before it merges.
 - [x] **0.6** `rules undo`: go back to the previous approved rules
 - [x] **0.7** Git hooks: file names with spaces, and block history from any
       install folder
-- [ ] **0.8** Signed approvals, so write access to the fleet repo is not enough to
+- [x] **0.8** Signed approvals, so write access to the fleet repo is not enough to
       fake one
 - [ ] **0.9** Import MCP servers a tool already has
 - [ ] **1.0** Website, `SECURITY.md`, a protected `main`, and one to two weeks of
@@ -65,9 +65,9 @@ rules fleet status                 what is waiting, in each direction
   it.
 - **Who can run what:** sharing, joining and picking a side in a conflict need a
   person. Pulling approved content and `status` do not.
-- **Limit:** the fingerprint catches changes made around the CLI. It is not a
-  signature. Whoever can write to the fleet repo and wants to forge it, can.
-  Signed approvals are a possible later step.
+- **Approvals are signed since 0.8.0**, with a key per device. Each device
+  remembers who may approve, and only a remembered device can change that list. A
+  number that only goes up stops old setups from being brought back.
 - **Secrets:** a push stops if a file is named like a secret or contains
   something shaped like one. MCP entries will name the keys they need, never
   hold the values.

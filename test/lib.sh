@@ -45,6 +45,13 @@ run() { # person? device answers args...
 person() { run 1 "$@"; }
 agent()  { run 0 "$1" "" "${@:2}"; }
 said()   { case "$OUT" in *"$1"*) echo yes ;; *) echo no ;; esac; }
+# Joining asks two things: is this your fleet, and may it replace your files.
+join_fleet() { person "$1" "y
+y
+" fleet join "$REMOTE"; }
+device_id() { cat "$ROOT/$1/app/state/fleet.device"; }
+let_share() { person "$1" "y
+" fleet trust "$(device_id "$2")"; } # device that is trusted, device that asks
 remote_has() { git --git-dir="$REMOTE" cat-file -e "fleet:$1" 2>/dev/null && echo yes || echo no; }
 
 finish() {

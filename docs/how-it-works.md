@@ -135,16 +135,38 @@ Changed only on this device: waiting to be pushed. Changed only in the fleet:
 waiting to be pulled. Changed in both: a conflict, and you pick a side. Two
 versions are never blended, because nobody would have approved the result.
 
-**Approval travels with the content.** When you push, a file named `approved` is
-saved next to the setup. It holds a fingerprint of exactly what you said yes to.
-On a pull, the device compares the two. If they match, it applies the content
-and marks the rules as approved. If they do not, someone changed the repo without
-the CLI, and nothing is applied until a person reads it and approves.
+**Approval travels with the content.** Each device has its own signing key, made by
+`ssh-keygen` and kept in its `state/` folder. A push adds three files to the repo,
+next to the setup:
 
-**What this cannot do.** The fingerprint is not a signature. Anyone who can write
-to the repo and knows how this works can forge it. Skills can contain scripts
-your agents run, and MCP servers are programs your tools start. Treat write access to the fleet repo like access to your
-devices.
+| File | What it holds |
+|---|---|
+| `approved` | a number that only goes up, the device that approved, and git's id for everything in the setup |
+| `approved.sig` | that device's signature |
+| `signers` | the devices that may approve, which is part of what is signed |
+
+Each device remembers the last list and number it accepted. On a pull, a version
+counts only if a device on the remembered list signed it and its number is higher.
+That is why writing to the repo is not enough to:
+
+- change the setup, because the signature no longer fits
+- join the list of signers, because the list before it has to sign that change
+- bring back an older setup, because its number is too low
+
+A version that fails the check is not applied. A person on a trusted device can
+look at it and approve it, which signs it.
+
+**What this cannot do.**
+
+- It cannot protect against someone who controls a trusted device, because that
+  device can sign. `rules fleet forget` stops trusting it.
+- A device that has not pulled since a `forget` still trusts the old list.
+- Someone who can write to the repo can hold back updates or delete the repo.
+- The first time a device joins, it relies on you comparing the codes.
+
+The signing key has no passphrase, so a program running as your user could use it.
+To add one: `ssh-keygen -p -f state/fleet.signing` in your Agent Rules folder. You
+are then asked for it on every push. Background pulls do not need it.
 
 **Background pulls.** A git repo cannot tell a device that something changed, so
 each device has to look. The system scheduler runs one short pull at a time;

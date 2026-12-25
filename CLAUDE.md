@@ -24,7 +24,8 @@ agent rules.
 - `rules fleet` (`bin/fleet.sh`) shares rules, skills and MCP servers between
   devices through a private git repo. MCP servers (`bin/fleet-mcp.sh`) are
   written into Claude Code, Codex and opencode. `bin/fleet-auto.sh` pulls on a
-  timer and `bin/fleet-devices.sh` lists how each device is doing. Decisions are
+  timer and `bin/fleet-devices.sh` lists how each device is doing. Approvals
+  are signed and checked in `bin/fleet-trust.sh`; change that file with care. Decisions are
   in `PLAN.md`.
 - Tests: `test/run.sh` (hooks), `test/install.sh` (installer),
   `test/tools.sh` (tools and import), `test/update.sh`,

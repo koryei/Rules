@@ -62,8 +62,7 @@ named_device server
 skill mac alpha v1
 person mac "y
 " fleet init "$REMOTE"
-person server "y
-" fleet join "$REMOTE"
+join_fleet server
 
 # --- knowing how every device is doing
 agent mac fleet status
@@ -136,9 +135,10 @@ t "once approved elsewhere, they arrive" "obey me" "$(rules_text server)"
 # --- a fleet made by a newer version
 rm -rf "$work"
 git clone -q -b fleet "$REMOTE" "$work"
-t "the fleet says which format it uses" 1 "$(cat "$work/format")"
+t "the fleet says which format it uses" 2 "$(cat "$work/format")"
 newer() { echo "$1" > "$work/format"; git -C "$work" -c core.hooksPath=/dev/null -c user.name=x -c user.email=x@x \
   commit -qam "chore: format" && git -C "$work" -c core.hooksPath=/dev/null push -q; }
+before="$(git --git-dir="$REMOTE" rev-parse fleet)"
 newer 99
 skill server alpha "mine"
 person server "" fleet pull --keep-mine
@@ -150,7 +150,7 @@ person server "y
 " fleet push
 t "a device that is too old cannot push" "1 99" "$STATUS $(git --git-dir="$REMOTE" show fleet:format)"
 skill server alpha "from mac"
-newer 1
+git --git-dir="$REMOTE" update-ref refs/heads/fleet "$before"
 
 # --- trouble
 mv "$REMOTE" "$REMOTE.away"
@@ -180,8 +180,7 @@ rm "$REMOTE/hooks/update"
 
 # --- devices with the same name, and retired ones
 named_device twin server
-person twin "y
-" fleet join "$REMOTE"
+join_fleet twin
 background server
 agent mac fleet status
 t "two devices with one name are both listed" 2 "$(device_line server | grep -c .)"
@@ -215,8 +214,7 @@ t "leaving stops the background pulls" "0 0" "$STATUS $(units twin)"
 t "leaving keeps the files" "v6 not shared" "$(skill_text twin alpha) $(skill_text twin local-only)"
 agent mac fleet status
 t "a device that left is off the list" 0 "$(device_line laptop | grep -c .)"
-person twin "y
-" fleet join "$REMOTE"
+join_fleet twin
 t "it can join again" 0 "$STATUS"
 
 touch "$ROOT/mac/is-a-mac"
