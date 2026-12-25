@@ -21,6 +21,7 @@ free, and it should stay that way.
 ./test/update.sh
 ./test/history.sh
 ./test/fleet.sh
+./test/fleet-trust.sh
 ./test/fleet-mcp.sh
 ./test/fleet-auto.sh
 ```

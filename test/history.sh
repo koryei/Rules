@@ -67,8 +67,7 @@ git init -q --bare "$REMOTE"
 new_device server
 person mac "y
 " fleet init "$REMOTE"
-person server "y
-" fleet join "$REMOTE"
+join_fleet server
 t "the fleet brings new rules" "one more" "$(last server)"
 person server "y
 " undo

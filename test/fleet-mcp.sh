@@ -92,8 +92,7 @@ person mac "y
 " fleet init "$REMOTE"
 t "servers are shared" "0 yes" "$STATUS $(remote_has mcp/secure)"
 t "values are not shared" no "$(git --git-dir="$REMOTE" grep -q mac-value fleet && echo yes || echo no)"
-person server "y
-" fleet join "$REMOTE"
+join_fleet server
 t "servers arrive on the other device" "1 1" "$(codex_has server files) $(codex_has server docs)"
 t "HOME is the other device's own" yes "$(in_file "$ROOT/server/claude/files" "$ROOT/server/notes")"
 t "a server the person set up by hand is left alone" "yes set up by hand" \

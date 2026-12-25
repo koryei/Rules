@@ -3,7 +3,7 @@
 # Loaded by bin/fleet.sh, never run on its own.
 #
 # Each device leaves a one-line note in the fleet repo saying which version it
-# has and whether it is stuck. Each device writes only its own note, so two
+# has, whether it is stuck, and the key it signs with. Each device writes only its own note, so two
 # devices can never get in each other's way. Notes sit beside the shared setup,
 # not in it, so they never count as a change.
 
@@ -48,19 +48,21 @@ fleet_note() {
 }
 
 fleet_leave_note() {
-  local text commit
+  local text key commit
+  fleet_make_key
+  key=$(fleet_public_key)
   text="$(fgit rev-parse -q --verify "$FLEET_BASE" || echo none) $1 $(hostname)"
   # Nothing new to say, and said recently.
-  if [ "$text" = "$(cat "$FLEET_NOTED" 2>/dev/null)" ] &&
+  if [ "$text $key" = "$(cat "$FLEET_NOTED" 2>/dev/null)" ] &&
      [ $(( $(date +%s) - $(mtime "$FLEET_NOTED") )) -lt "$NOTE_EVERY" ]; then
     return 0
   fi
   commit=$(fgit -c user.name="$(hostname)" -c user.email="rules@localhost" \
-    commit-tree -m "$text" "$(fgit mktree </dev/null)") || return 0
+    commit-tree -m "$text" -m "$key" "$(fgit mktree </dev/null)") || return 0
   # The "+" replaces this device's previous note. A device that may read the
   # repo but not write to it still works; it just does not show up in the list.
   if fgit push -q origin "+$commit:$DEVICE_NOTES/$(fleet_device_id)" 2>/dev/null; then
-    printf '%s\n' "$text" > "$FLEET_NOTED"
+    printf '%s\n' "$text $key" > "$FLEET_NOTED"
   else
     dim "could not tell the other devices about this one. can it write to the repo?"
   fi
@@ -77,7 +79,7 @@ fleet_notes() {
 }
 
 fleet_list_devices() {
-  local id seen version state name behind text mine
+  local id seen version state name behind text mine readers=0
   mine=$(fleet_device_id)
   [ -n "$(fleet_notes)" ] || return 0
   printf '  Devices:\n\n'
@@ -89,29 +91,35 @@ fleet_list_devices() {
     elif [ "$behind" -gt 0 ] && [ "$state" = "ok" ]; then text="$behind behind"
     elif [ "$behind" -gt 0 ]; then text="$behind behind, $text"; fi
     text=$(printf '%-24s %-36s seen %s' "$name" "$text" "$(ago "$seen")")
+    if [ -s "$FLEET_SIGNERS" ] && ! grep -q "^$id " "$FLEET_SIGNERS"; then
+      text="$text, cannot share"; readers=1
+    fi
     if [ "$behind" = "0" ] && [ "$state" = "ok" ]; then ok "$text"; else warn "$text"; fi
   done <<EOF
 $(fleet_notes)
 EOF
+  if [ "$readers" -eq 1 ]; then printf '\n'; dim "to let a device share changes: rules fleet trust <device>"; fi
   printf '\n'
 }
 
-# Takes a retired device off the list. It comes back if it checks in again.
+# Removes a retired, lost or stolen device: off the list, and no longer able to
+# approve changes. If it checks in again it returns to the list, without trust.
 fleet_forget() {
-  local ids
+  local id
   require_fleet_human "forget <device>"
   require_joined
-  fleet_get_notes || { bad "could not reach the repo"; return 1; }
-  ids=$(fleet_notes | awk -F'\t' -v want="${1:-}" '$1 == want || $5 == want { print $1 }')
-  case "$(printf '%s' "$ids" | grep -c .)" in
-    0) bad "no device called '${1:-}'. see: rules fleet status"; return 1 ;;
-    1) ;;
-    *) bad "more than one device has that name. use one of these instead:"
-       printf '%s\n' "$ids" | sed 's/^/    /'; return 1 ;;
-  esac
-  fgit push -q origin ":$DEVICE_NOTES/$ids" || return 1
-  fgit update-ref -d "$DEVICE_NOTES/$ids"
-  ok "removed $1 from the list. its files are untouched"
+  fleet_fetch || return 1
+  fleet_get_notes
+  id=$(fleet_find_device "${1:-}") || return 1
+  if [ "$id" = "$(fleet_device_id)" ]; then
+    bad "that is this device. to disconnect it, run: rules fleet leave"; return 1
+  fi
+  fleet_distrust "$id" || return 1
+  fgit push -q origin ":$DEVICE_NOTES/$id" 2>/dev/null
+  fgit update-ref -d "$DEVICE_NOTES/$id"
+  audit "fleet: removed $id"
+  ok "removed $id. its files are untouched"
+  dim "if it was lost or stolen, also take away its access to the repo"
 }
 
 # Disconnects this device. What it already has stays.
@@ -136,11 +144,13 @@ fleet_disconnect() {
     scheduler=$(auto_scheduler)
     [ "$scheduler" = "none" ] || "auto_remove_$scheduler"
   fi
+  if fleet_fetch >/dev/null 2>&1; then fleet_distrust "$(fleet_device_id)"; fi
   # Offline, this fails. Then the device stays on the list until someone runs
   # "rules fleet forget" on another one.
   fgit push -q origin ":$DEVICE_NOTES/$(fleet_device_id)" 2>/dev/null ||
     dim "could not reach the repo, so other devices still list this one"
   rm -rf "${FLEET_GIT:?}"
+  fleet_forget_trust
   rm -f "${FLEET_INDEX:?}" "${FLEET_PLAN:?}" "${FLEET_PLAN:?}.own" "${FLEET_LAST:?}" \
     "${FLEET_NOTED:?}" "${AUTO_EVERY:?}" "${AUTO_LOG:?}" "${STATE:?}/fleet.device"
 }

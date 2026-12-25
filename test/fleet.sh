@@ -42,8 +42,7 @@ ln -s ../../.agents/skills/deleted-long-ago "$ROOT/server/.claude/skills/deleted
 ln -s /somewhere/else "$ROOT/server/.claude/skills/not-ours"
 agent server fleet join "$REMOTE"
 t "an agent cannot join a device" 1 "$STATUS"
-person server "y
-" fleet join "$REMOTE"
+join_fleet server
 t "join brings the rules" "0 # Rules from mac" "$STATUS $(rules_text server)"
 t "join brings the skills" "alpha v1" "$(skill_text server alpha)"
 t "join keeps skills only this device has" "gamma, server only" "$(skill_text server gamma)"
@@ -58,6 +57,9 @@ t "a broken link that is not ours stays" there \
   "$([ -L "$ROOT/server/.claude/skills/not-ours" ] && echo there || echo gone)"
 agent server check
 t "joined rules count as approved" yes "$(said 'matches last human approval')"
+
+let_share mac server
+person server "" fleet pull
 
 # --- everyday changes
 skill mac alpha "alpha v2"
@@ -154,7 +156,8 @@ person bare "y
 t "a device without skills can share its rules" "0 yes" "$STATUS $(said shared)"
 new_device empty
 rm "$ROOT/empty/AGENTS.md"
-person empty "" fleet join "$REMOTE"
+person empty "y
+" fleet join "$REMOTE"
 t "a device without rules can join" "0 # obey me" "$STATUS $(rules_text empty)"
 
 # --- bad input

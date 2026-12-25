@@ -32,6 +32,7 @@ new_device this-mac
 person other "y
 " fleet init "$REMOTE"
 this_mac "y
+y
 " fleet join "$REMOTE"
 t "this Mac joins" 0 "$STATUS"
 

@@ -190,6 +190,11 @@ see which devices are behind.
 You approve a change once, when you push it, and the other devices accept it.
 It works the same with two devices or twenty.
 
+Approvals are signed. A device only accepts changes that a device you trust has
+approved, so someone who gets into the repo cannot change your machines. A new
+device can get changes right away. To let it share changes too, run
+`rules fleet trust <device>` on one that already can.
+
 MCP servers are added once, for every tool and device:
 
 ```sh
@@ -242,6 +247,8 @@ For the layer that cannot be bypassed at all, use GitHub rulesets:
 - macOS or Linux
 - `bash` 3.2 or newer (the version macOS ships)
 - `git`
+- `ssh-keygen` for `rules fleet` (part of OpenSSH, which macOS and most Linux
+  systems have)
 - No other dependencies
 
 ## Layout
@@ -258,6 +265,7 @@ bin/fleet.sh                 rules fleet: share the setup between devices
 bin/fleet-mcp.sh             rules fleet mcp: one list of MCP servers
 bin/fleet-auto.sh            rules fleet auto: background pulls
 bin/fleet-devices.sh         how every device is doing
+bin/fleet-trust.sh           signed approvals
 hooks/_dispatch              git hook dispatcher
 hooks/pre-commit             policy hooks
 hooks/commit-msg
@@ -269,6 +277,7 @@ test/tools.sh                tool detection and import tests
 test/update.sh               update tests
 test/history.sh              history and undo tests
 test/fleet.sh                fleet tests
+test/fleet-trust.sh          signed approval tests
 test/fleet-mcp.sh            MCP server tests
 test/fleet-auto.sh           background pull and device list tests
 examples/AGENTS.md           a starter rules file

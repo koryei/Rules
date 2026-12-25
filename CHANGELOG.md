@@ -2,6 +2,23 @@
 
 What changed in each version, newest first.
 
+## 0.8.0
+
+Write access to your fleet repo is no longer enough to change your devices.
+
+- **Approvals are signed.** Each device has its own key, and only accepts changes
+  approved by a device you trust. Forged, altered and replayed setups are refused.
+- **`rules fleet trust <device>`** lets another device share changes, after you
+  compare a code on both screens. A device that just joined can only get changes.
+- `rules fleet forget` also takes away a device's right to approve, for one that
+  was lost or stolen.
+- `rules fleet` now needs `ssh-keygen`, which is part of OpenSSH.
+
+An existing fleet keeps working. The first push from 0.8.0 starts signing it, and
+each other device asks you once to confirm the codes. **Update every device
+first:** 0.5.0 to 0.7.0 will ask for an update, and 0.2.0 to 0.4.0 will report
+unapproved changes.
+
 ## 0.7.0
 
 Git hooks that read every file name correctly.

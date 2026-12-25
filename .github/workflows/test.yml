@@ -60,6 +60,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./test/fleet.sh
 
+      - name: Fleet trust tests
+        if: ${{ !cancelled() }}
+        run: ./test/fleet-trust.sh
+
       - name: Fleet MCP tests
         if: ${{ !cancelled() }}
         run: ./test/fleet-mcp.sh

@@ -29,7 +29,7 @@ FLEET_LIVE=""   # set by fleet_compare
 # How the fleet repo is laid out. Raise it when an older version of this program
 # would misread a newer repo. That version then asks for an update, instead of
 # guessing. Repos made before this number existed count as 1.
-FLEET_FORMAT=1
+FLEET_FORMAT=2   # 2: approvals are signed
 
 SKILLS_PARENT="$HOME/.agents"
 SKILLS_DIR="$SKILLS_PARENT/skills"
@@ -46,6 +46,8 @@ SECRET_NAMES='(^|/)(id_(rsa|dsa|ecdsa|ed25519)|credentials\.json|service-account
 
 # shellcheck source=bin/fleet-mcp.sh
 . "$SELF_DIR/fleet-mcp.sh"
+# shellcheck source=bin/fleet-trust.sh
+. "$SELF_DIR/fleet-trust.sh"
 # shellcheck source=bin/fleet-devices.sh
 . "$SELF_DIR/fleet-devices.sh"
 # shellcheck source=bin/fleet-auto.sh
@@ -279,37 +281,7 @@ fleet_confirm() {
   done
 }
 
-# -------------------------------------------------------------- approval ----
-# The fingerprint of a version: git's own ids for everything it holds.
-# shellcheck disable=SC2086  # FLEET_PATHS is several words on purpose
-fleet_fingerprint() { fgit ls-tree "$1" $FLEET_PATHS; }
-
-fleet_approved() {
-  [ "$(fgit cat-file blob "$1:approved" 2>/dev/null)" = "$(fleet_fingerprint "$1")" ]
-}
-
-# Saves a version to the fleet with its approval next to it. Only called after
-# a person said yes. Args: version, message.
-fleet_publish() {
-  local seal format tree commit parent=""
-  seal=$(fleet_fingerprint "$1" | fgit hash-object -w --stdin) || return 1
-  format=$(echo "$FLEET_FORMAT" | fgit hash-object -w --stdin) || return 1
-  tree=$({ fleet_fingerprint "$1"
-           printf '100644 blob %s\tapproved\n' "$seal"
-           printf '100644 blob %s\tformat\n' "$format"; } | fgit mktree) || return 1
-  fgit rev-parse -q --verify "$FLEET_REMOTE" >/dev/null && parent="-p $FLEET_REMOTE"
-  # shellcheck disable=SC2086  # parent is two words or none, on purpose
-  commit=$(fgit -c user.name="$(hostname)" -c user.email="rules@localhost" \
-    commit-tree $parent -m "$2" "$tree") || return 1
-
-  if ! fgit push -q origin "$commit:$FLEET_BASE"; then
-    bad "the push did not go through, so nothing was shared"
-    dim "if another device pushed first, run: rules fleet pull"
-    return 1
-  fi
-  fgit update-ref "$FLEET_REMOTE" "$commit"
-}
-
+# --------------------------------------------------------------- sending ----
 # Refuses a version that holds something shaped like a credential.
 fleet_secrets_ok() {
   local hits rc
@@ -329,7 +301,6 @@ fleet_secrets_ok() {
   return 1
 }
 
-# --------------------------------------------------------------- sending ----
 fleet_send() {
   local result
   if [ ! -f "$CANON" ]; then
@@ -358,7 +329,7 @@ fleet_send() {
   fleet_confirm "Share this with every device?" "$(fleet_before)" "$result" || return 1
 
   fleet_publish "$result" "chore: update from $(hostname)" || return 1
-  fgit update-ref "$FLEET_BASE" "$FLEET_REMOTE"
+  fleet_accept
   audit "fleet: shared changes"
   ok "shared"
 }
@@ -379,12 +350,18 @@ fleet_list_own() {
 # "live", or empty to stop and ask the person to choose. Returns 3 if a person has
 # to settle a conflict, and 4 if a person has to approve something.
 fleet_receive() {
-  local winner=$1 result backup=""
+  local winner=$1 result trust backup=""
   fleet_compare || return 1
 
-  if ! fleet_approved "$FLEET_REMOTE"; then
-    warn "the fleet was changed without anyone approving it"
+  fleet_check_trust
+  trust=$?
+  if [ "$trust" -eq 2 ]; then
     ( require_fleet_human pull ) || return 4
+    fleet_confirm_signers || return 4
+  elif [ "$trust" -eq 1 ]; then
+    warn "the fleet was changed, and no device you trust approved it"
+    ( require_fleet_human pull ) || return 4
+    if ! fleet_may_approve "$SIGNERS_NEXT"; then fleet_explain_not_trusted; return 4; fi
     printf '\n'
     fgit diff --stat "$(fgit rev-parse -q --verify "$FLEET_BASE" || fgit mktree </dev/null)" \
       "$FLEET_REMOTE" -- $FLEET_PATHS
@@ -413,7 +390,7 @@ fleet_receive() {
 
   result=$(fleet_result pull "$winner") || return 1
   fleet_apply "$result" || return 1
-  fgit update-ref "$FLEET_BASE" "$FLEET_REMOTE"
+  fleet_accept
 
   if [ "$(fleet_count incoming)" -gt 0 ]; then
     printf '  Received:\n\n'; fleet_list incoming fleet; printf '\n'
@@ -515,6 +492,7 @@ fleet_init() {
   esac
   warn "use a private repo: anyone who can read it can read everything in it"
   printf '\n'
+  fleet_forget_check
   fleet_send || return 1
   fleet_note ok
 }
@@ -536,6 +514,12 @@ fleet_push() {
   require_fleet_human push
   require_joined
   fleet_fetch || return 1
+  fleet_check_trust
+  case $? in
+    1|2) bad "the fleet has changes to look at. first run: rules fleet pull"; return 1 ;;
+  esac
+  fleet_make_key || return 1
+  if ! fleet_may_approve "$SIGNERS_NEXT"; then fleet_explain_not_trusted; return 1; fi
   fleet_send || return 1
   fleet_note ok
 }
@@ -578,8 +562,16 @@ fleet_status() {
   row "repo" "$(fgit remote get-url origin)"
   row "device" "$(hostname)"
   row "auto" "$(auto_text)"
+  if [ -f "$FLEET_KEY.pub" ]; then
+    # shellcheck disable=SC2046  # the key is two words, its type and itself
+    row "code" "$(fleet_code $(fleet_public_key))"
+  fi
   printf '\n'
-  fleet_approved "$FLEET_REMOTE" || warn "the fleet was changed without anyone approving it"
+  fleet_check_trust
+  case $? in
+    1) warn "the fleet was changed, and no device you trust approved it" ;;
+    2) warn "you have not confirmed yet that this is your fleet. run: rules fleet pull" ;;
+  esac
   if [ "$(grep -cE "^(incoming|outgoing|conflict)$TAB" "$FLEET_PLAN")" -eq 0 ]; then
     ok "this device matches the fleet"
   fi
@@ -608,7 +600,8 @@ fleet_help() {
   printf '    pull          get changes made on other devices\n'
   printf '    status        what is waiting, and how every device is doing\n'
   printf '    auto on       pull in the background; also: auto off  (human only)\n'
-  printf '    forget <name> take a retired device off the list    (human only)\n'
+  printf '    trust <name>  let another device share changes      (human only)\n'
+  printf '    forget <name> remove a retired or lost device       (human only)\n'
   printf '    leave         disconnect this device                (human only)\n'
   printf '    mcp           add, remove and list MCP servers\n\n'
 }
@@ -619,7 +612,7 @@ cmd_fleet() {
   banner "fleet"
   printf '\n'
   # "auto" is not on this list: turning it on runs a pull, which takes the lock.
-  case "$sub" in init|join|push|pull|status|mcp|forget|leave) fleet_lock ;; esac
+  case "$sub" in init|join|push|pull|status|mcp|trust|forget|leave) fleet_lock ;; esac
   case "$sub" in
     init)   fleet_init "$@" ;;
     join)   fleet_join "$@" ;;
@@ -628,6 +621,7 @@ cmd_fleet() {
     status) fleet_status ;;
     mcp)    fleet_mcp "$@" ;;
     auto)   fleet_auto "$@" ;;
+    trust)  fleet_trust "$@" ;;
     forget) fleet_forget "$@" ;;
     leave)  fleet_leave ;;
     help|-h|--help) fleet_help ;;
