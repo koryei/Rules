@@ -11,7 +11,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      # One system failing should not hide what happens on the other.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
@@ -25,17 +30,32 @@ jobs:
           cp -R bin hooks install.sh "$HOME/.config/git-policy/"
           "$HOME/.config/git-policy/install.sh"
 
+      - name: Show versions
+        run: |
+          uname -a
+          bash --version | head -1
+          git --version
+
+      # Each suite runs even if an earlier one failed, to see everything at once.
       - name: Hook tests
         run: ./test/run.sh
 
       - name: Installer tests
+        if: ${{ !cancelled() }}
         run: ./test/install.sh
 
       - name: Fleet tests
+        if: ${{ !cancelled() }}
         run: ./test/fleet.sh
 
       - name: Fleet MCP tests
+        if: ${{ !cancelled() }}
         run: ./test/fleet-mcp.sh
 
       - name: Fleet background tests
+        if: ${{ !cancelled() }}
         run: ./test/fleet-auto.sh
+
+      - name: Mac timer test
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: ./test/mac-timer.sh
