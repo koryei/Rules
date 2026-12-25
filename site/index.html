@@ -71,8 +71,9 @@
       <div class="wrap">
         <div class="console">
           <div class="tabs" role="tablist" aria-label="Setup" data-tabs>
-            <button type="button" role="tab" id="tab-prompt" aria-controls="panel-prompt" aria-selected="true">Setup prompt</button>
+            <button type="button" role="tab" id="tab-prompt" aria-controls="panel-prompt" aria-selected="true"><span class="wide">Setup prompt</span><span class="narrow">Prompt</span></button>
             <button type="button" role="tab" id="tab-changes" aria-controls="panel-changes" aria-selected="false" tabindex="-1"><span class="wide">What it changes</span><span class="narrow">Changes</span></button>
+            <button type="button" role="tab" id="tab-devices" aria-controls="panel-devices" aria-selected="false" tabindex="-1"><span class="wide">More devices</span><span class="narrow">Devices</span></button>
             <button type="button" role="tab" id="tab-hand" aria-controls="panel-hand" aria-selected="false" tabindex="-1"><span class="wide">Run it yourself</span><span class="narrow">Manual</span></button>
           </div>
 
@@ -97,11 +98,23 @@ Do not edit ~/AGENTS.md directly. If you want to change the rules, run `rules pr
                   <li>Clones Agent Rules into <code>~/.config/git-policy</code></li>
                   <li>Adds the <code>rules</code> command at <code>~/.local/bin/rules</code></li>
                   <li>Creates a starter <code>~/AGENTS.md</code>, or keeps the one you have</li>
-                  <li>Links 8 tool configs to that file and adds one import line to <code>~/.claude/CLAUDE.md</code></li>
-                  <li>Leaves config files you wrote untouched. A config that is already a link to another file is pointed at yours</li>
+                  <li>Links the AI tools you have to that file. For Claude Code, it adds one import line to <code>~/.claude/CLAUDE.md</code></li>
+                  <li>Leaves rules you already wrote for a tool untouched, and <code>rules import</code> can bring them in. A config that is already a link to another file is pointed at yours</li>
                   <li>Sets git’s global hooks path to <code>~/.git-hooks</code>. A path or hook you already have is left alone, and the installer says so</li>
                   <li>Uploads nothing from your machine</li>
+                  <li><code>rules uninstall</code> undoes all of this and keeps your rules</li>
                 </ul>
+              </div>
+
+              <div class="panel" role="tabpanel" id="panel-devices" aria-labelledby="tab-devices">
+                <p>Keep your rules, skills and MCP servers the same on every device, through a private git repo you own</p>
+<pre># on the device with your setup
+rules fleet init &lt;private-repo&gt;
+
+# on every other device
+rules fleet join &lt;private-repo&gt;</pre>
+                <p>You approve a change once and it reaches the rest. Approvals are signed, so access to the repo is not enough to change your devices. Keys for MCP servers are never shared</p>
+                <p>Off until you turn it on. <a href="https://github.com/koryei/Rules/blob/main/docs/commands.md#rules-fleet">Read how fleets work</a></p>
               </div>
 
               <div class="panel" role="tabpanel" id="panel-hand" aria-labelledby="tab-hand">
@@ -116,7 +129,7 @@ rules</pre>
             <div class="card-foot">
               <p>Paste into any agent that can run shell commands</p>
               <button type="button" class="button button-small" data-copy>
-                <span class="swap"><span>Copy</span><span aria-hidden="true">Copied</span></span>
+                <span class="swap"><span>Copy prompt</span><span aria-hidden="true">Copied</span></span>
                 <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM2.5 10.5v-8h8"/></svg>
               </button>
             </div>

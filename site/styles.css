@@ -531,12 +531,14 @@ pre {
   background: var(--lantern);
 }
 
+#panel-devices p,
 #panel-hand p {
   margin-bottom: 12px;
   color: var(--ink-2);
   font-size: 15px;
 }
 
+#panel-devices pre,
 #panel-hand pre {
   margin-bottom: 16px;
   padding: 12px 16px;
@@ -724,19 +726,21 @@ html:not(.js) .card-foot .button {
   }
 }
 
-@media (max-width: 360px) {
-  .tabs button {
-    padding-inline: 6px;
-    letter-spacing: -0.01em;
-  }
-
-  /* Three full labels do not fit on one line at this width. */
+/* Four full labels do not fit on one line below this width. */
+@media (max-width: 600px) {
   .wide {
     display: none;
   }
 
   .narrow {
     display: inline;
+  }
+}
+
+@media (max-width: 360px) {
+  .tabs button {
+    padding-inline: 8px;
+    letter-spacing: -0.01em;
   }
 }
 
