@@ -13,14 +13,15 @@
 #   --all        every repo you own (skips forks and archived repos)
 #   --dry-run    print what would change, touch nothing
 #   --linear     also require linear history (no merge commits)
-#   --checks     also require status checks to pass before merge
+#   --check NAME also require this status check to pass before merge. Repeat it
+#                for more than one, for example: --check "test (macos-latest)"
 set -uo pipefail
 
 RULESET_NAME="protect-default-branch"
 DRY_RUN=0
 ALL=0
 LINEAR=0
-CHECKS=0
+CHECKS=""
 REPOS=()
 
 while [ $# -gt 0 ]; do
@@ -28,8 +29,10 @@ while [ $# -gt 0 ]; do
     --all)     ALL=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --linear)  LINEAR=1 ;;
-    --checks)  CHECKS=1 ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --check)   [ -n "${2:-}" ] || { echo "--check needs a name" >&2; exit 1; }
+               case "$2" in *[\"\\]*) echo "a check name cannot hold quotes or backslashes" >&2; exit 1 ;; esac
+               CHECKS="$CHECKS${CHECKS:+,}{\"context\":\"$2\"}"; shift ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)         REPOS+=("$1") ;;
   esac
   shift
@@ -56,7 +59,7 @@ build_payload() {
   local rules
   rules='{"type":"deletion"},{"type":"non_fast_forward"},{"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false}}'
   [ "$LINEAR" = "1" ] && rules="$rules"',{"type":"required_linear_history"}'
-  [ "$CHECKS" = "1" ] && rules="$rules"',{"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[]}}'
+  [ -n "$CHECKS" ] && rules="$rules,{\"type\":\"required_status_checks\",\"parameters\":{\"strict_required_status_checks_policy\":true,\"required_status_checks\":[$CHECKS]}}"
   cat <<JSON
 {
   "name": "$RULESET_NAME",

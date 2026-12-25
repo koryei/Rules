@@ -243,6 +243,8 @@ For the layer that cannot be bypassed at all, use GitHub rulesets:
 ./scripts/apply-github-ruleset.sh --all
 ```
 
+Found a security problem? See [SECURITY.md](SECURITY.md).
+
 ## Requirements
 
 - macOS or Linux

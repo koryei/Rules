@@ -36,7 +36,11 @@ installer changes global git settings and agent config files on their machine.
 
 - Linked tools: Claude Code, Codex, Gemini CLI, Windsurf, opencode, crush,
   goose, Continue, Mistral Vibe. Cursor is not linked by the installer.
-- The approval gate is detection plus refusal, not a security boundary.
+- Only tools found on the machine are linked.
+- `rules fleet` shares rules, skills and MCP servers between a person's devices
+  through a private git repo. It is off by default. Approvals there are signed.
+- MCP servers are shared with Claude Code, Codex and opencode only.
+- The local approval gate is detection plus refusal, not a security boundary.
 - Hooks can be skipped with `--no-verify` or the printed override variables.
 
 ## Brand Commitments
