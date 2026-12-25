@@ -1,4 +1,4 @@
-# rules fleet: the same rules and skills on every device a person owns.
+# rules fleet: the same rules, skills and MCP servers on every device.
 #
 # Loaded by bin/rules, never run on its own.
 #
@@ -6,7 +6,7 @@
 # and pulls from it; devices never talk to each other.
 #
 # To know who changed what, three versions of each item are compared. An item is
-# the rules file, or one whole skill:
+# the rules file, one whole skill, or one MCP server:
 #
 #   base    what this device and the fleet last agreed on
 #   live    what is on this device right now
@@ -31,14 +31,21 @@ SKILLS_DIR="$SKILLS_PARENT/skills"
 CLAUDE_SKILLS="$HOME/.claude/skills"
 TAB=$'\t'
 
+# What the fleet holds: the rules file and two folders inside ~/.agents.
+FLEET_FOLDERS="skills mcp"
+FLEET_PATHS="AGENTS.md $FLEET_FOLDERS"   # always used unquoted: one word per path
+
 # Same credential patterns as hooks/pre-commit. test/fleet.sh fails if they differ.
 SECRET_TEXT='AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|gho_[A-Za-z0-9]{36}|ghs_[A-Za-z0-9]{36}|ghu_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 SECRET_NAMES='(^|/)(id_(rsa|dsa|ecdsa|ed25519)|credentials\.json|service-account[^/]*\.json|\.npmrc|\.pypirc|\.netrc)$|\.(pem|key|p12|pfx|keystore|jks)$'
 
+# shellcheck source=bin/fleet-mcp.sh
+. "$SELF_DIR/fleet-mcp.sh"
+
 # ------------------------------------------------------------ git access ----
 fgit() { git --git-dir="$FLEET_GIT" "$@"; }
 
-# Git, looking at the real skills folder on this device.
+# Git, looking at the real ~/.agents folder on this device.
 live_git() {
   ( cd "$SKILLS_PARENT" &&
     GIT_INDEX_FILE="$FLEET_INDEX" git --git-dir="$FLEET_GIT" --work-tree="$SKILLS_PARENT" "$@" )
@@ -111,17 +118,19 @@ fleet_fetch() {
 # Lists the items in a version, one per line: "mode type id<TAB>path".
 fleet_items() {
   fgit rev-parse -q --verify "$1^{tree}" >/dev/null 2>&1 || return 0
-  fgit ls-tree "$1" AGENTS.md skills/
+  fgit ls-tree "$1" AGENTS.md skills/ mcp/
 }
 
 # The reverse: reads item lines and stores them as one version. Prints its id.
 fleet_store() {
-  local items skills
+  local items folder id
   items=$(cat)
-  skills=$(printf '%s\n' "$items" | sed -n "s|${TAB}skills/|${TAB}|p" | fgit mktree) || return 1
   {
     printf '%s\n' "$items" | grep "${TAB}AGENTS.md$"
-    if [ -n "$(fgit ls-tree "$skills")" ]; then printf '040000 tree %s\tskills\n' "$skills"; fi
+    for folder in $FLEET_FOLDERS; do
+      id=$(printf '%s\n' "$items" | sed -n "s|${TAB}$folder/|${TAB}|p" | fgit mktree) || exit 1
+      if [ -n "$(fgit ls-tree "$id")" ]; then printf '040000 tree %s\t%s\n' "$id" "$folder"; fi
+    done
   } | fgit mktree
 }
 
@@ -129,30 +138,31 @@ fleet_store() {
 # links or git repos of their own already have a home elsewhere, so they are
 # left out and listed in $FLEET_PLAN.own.
 fleet_snapshot() {
-  local name skills=""
+  local name folder tree
   rm -f "$FLEET_INDEX"
   : > "$FLEET_PLAN.own"
-  if [ -L "$SKILLS_DIR" ]; then
-    bad "$SKILLS_DIR is a link. fleet needs it to be a real folder"
-    return 1
-  fi
-  mkdir -p "$SKILLS_DIR"
+  for folder in $FLEET_FOLDERS; do
+    if [ -L "$SKILLS_PARENT/$folder" ]; then
+      bad "$SKILLS_PARENT/$folder is a link. fleet needs it to be a real folder"
+      return 1
+    fi
+    mkdir -p "$SKILLS_PARENT/$folder"
+    [ -n "$(ls -A "$SKILLS_PARENT/$folder")" ] || continue
+    live_git add -A -- "$folder" || { bad "could not read $SKILLS_PARENT/$folder"; return 1; }
+  done
 
-  if [ -n "$(ls -A "$SKILLS_DIR")" ]; then
-    live_git add -A -- skills || { bad "could not read $SKILLS_DIR"; return 1; }
-    # Mode 160000 is a git repo inside a skill, 120000 is a link.
-    live_git ls-files -s | awk -F'\t' '{
-      split($1, meta, " "); depth = split($2, part, "/")
-      if (meta[1] == "160000" || (meta[1] == "120000" && depth == 2)) print part[1] "/" part[2]
-    }' | sort -u > "$FLEET_PLAN.own"
-    while IFS= read -r name; do
-      live_git rm -r -f -q --cached -- "$name" || return 1
-    done < "$FLEET_PLAN.own"
-  fi
+  # Mode 160000 is a git repo inside a skill, 120000 is a link.
+  live_git ls-files -s | awk -F'\t' '{
+    split($1, meta, " "); depth = split($2, part, "/")
+    if (meta[1] == "160000" || (meta[1] == "120000" && depth == 2)) print part[1] "/" part[2]
+  }' | sort -u > "$FLEET_PLAN.own"
+  while IFS= read -r name; do
+    live_git rm -r -f -q --cached -- "$name" || return 1
+  done < "$FLEET_PLAN.own"
 
-  skills=$(live_git write-tree) || return 1
+  tree=$(live_git write-tree) || return 1
   FLEET_LIVE=$({
-    fgit ls-tree "$skills"
+    fgit ls-tree "$tree"
     if [ -f "$CANON" ]; then
       printf '100644 blob %s\tAGENTS.md\n' "$(fgit hash-object -w --no-filters "$CANON")"
     fi
@@ -219,15 +229,16 @@ fleet_confirm() {
   while :; do
     case "$(menu "$1" "y|yes" "d|show every changed line" "n|no")" in
       y|Y) printf '\n'; return 0 ;;
-      d|D) printf '\n'; fgit diff "$2" "$3" -- AGENTS.md skills ;;
+      d|D) printf '\n'; fgit diff "$2" "$3" -- $FLEET_PATHS ;;
       *)   printf '\n'; dim "cancelled"; return 1 ;;
     esac
   done
 }
 
 # -------------------------------------------------------------- approval ----
-# The fingerprint of a version: git's own content ids for the rules and skills.
-fleet_fingerprint() { fgit ls-tree "$1" AGENTS.md skills; }
+# The fingerprint of a version: git's own ids for everything it holds.
+# shellcheck disable=SC2086  # FLEET_PATHS is several words on purpose
+fleet_fingerprint() { fgit ls-tree "$1" $FLEET_PATHS; }
 
 fleet_approved() {
   [ "$(fgit cat-file blob "$1:approved" 2>/dev/null)" = "$(fleet_fingerprint "$1")" ]
@@ -238,7 +249,7 @@ fleet_approved() {
 fleet_publish() {
   local seal tree commit parent=""
   seal=$(fleet_fingerprint "$1" | fgit hash-object -w --stdin) || return 1
-  tree=$({ fgit ls-tree "$1" AGENTS.md skills
+  tree=$({ fleet_fingerprint "$1"
            printf '100644 blob %s\tapproved\n' "$seal"; } | fgit mktree) || return 1
   fgit rev-parse -q --verify "$FLEET_REMOTE" >/dev/null && parent="-p $FLEET_REMOTE"
   # shellcheck disable=SC2086  # parent is two words or none, on purpose
@@ -282,6 +293,7 @@ fleet_send() {
     bad "your rules have changes nobody approved. read them, then run: rules approve"
     return 1
   fi
+  mcp_all_ok || return 1
   fleet_compare || return 1
   if [ $(( $(fleet_count incoming) + $(fleet_count conflict) )) -gt 0 ]; then
     bad "the fleet has newer changes. first run: rules fleet pull"
@@ -328,7 +340,7 @@ fleet_receive() {
     require_fleet_human pull
     printf '\n'
     fgit diff --stat "$(fgit rev-parse -q --verify "$FLEET_BASE" || fgit mktree </dev/null)" \
-      "$FLEET_REMOTE" -- AGENTS.md skills
+      "$FLEET_REMOTE" -- $FLEET_PATHS
     fleet_confirm "Approve this for every device?" \
       "$(fgit rev-parse -q --verify "$FLEET_BASE" || fgit mktree </dev/null)" "$FLEET_REMOTE" || return 1
     fleet_publish "$FLEET_REMOTE" "chore: approve changes on $(hostname)" || return 1
@@ -362,6 +374,7 @@ fleet_receive() {
   fi
   [ -n "$backup" ] && dim "replaced files are in $backup"
   ok "this device has the fleet's latest"
+  mcp_apply
   if [ "$(fleet_count outgoing)" -gt 0 ] || [ "$winner" = "live" ]; then
     dim "some changes here are not shared yet. see: rules fleet status"
   fi
@@ -384,14 +397,16 @@ EOF
 
 # Makes this device match a version.
 fleet_apply() {
-  local live_skills new_skills tmp="$STATE/fleet-rules.$$"
-  live_skills=$(fgit ls-tree "$FLEET_LIVE" skills | fgit mktree) || return 1
-  new_skills=$(fgit ls-tree "$1" skills | fgit mktree) || return 1
+  local before after tmp="$STATE/fleet-rules.$$"
+  # shellcheck disable=SC2086  # FLEET_FOLDERS is several words on purpose
+  before=$(fgit ls-tree "$FLEET_LIVE" $FLEET_FOLDERS | fgit mktree) || return 1
+  # shellcheck disable=SC2086
+  after=$(fgit ls-tree "$1" $FLEET_FOLDERS | fgit mktree) || return 1
 
-  # Git checks every file before writing any. If a skill changed since the
+  # Git checks every file before writing any. If something changed since the
   # comparison, or an ignored file is in the way, it stops with nothing changed.
-  if ! live_git read-tree -m -u "$live_skills" "$new_skills"; then
-    bad "could not update the skills, so nothing was changed"
+  if ! live_git read-tree -m -u "$before" "$after"; then
+    bad "could not update $SKILLS_PARENT, so nothing was changed"
     return 1
   fi
 
@@ -423,7 +438,7 @@ fleet_link_skills() {
     [ -L "$link" ] && rm -f "$link"
     ln -s "$SKILLS_DIR/$name" "$link"
   done <<EOF
-$(sed -n "s/^incoming${TAB}-${TAB}.*${TAB}//p" "$FLEET_PLAN")
+$(sed -n "s/^incoming${TAB}-${TAB}.*${TAB}skills/skills/p" "$FLEET_PLAN")
 EOF
 
   # Links left behind by skills that no longer exist.
@@ -446,7 +461,7 @@ fleet_init() {
     0) bad "that repo already holds a fleet. run: rules fleet join $1"; return 1 ;;
     1) return 1 ;;
   esac
-  warn "use a private repo: anyone who can read it can read your rules and skills"
+  warn "use a private repo: anyone who can read it can read everything in it"
   printf '\n'
   fleet_send
 }
@@ -508,12 +523,14 @@ fleet_status() {
 }
 
 fleet_help() {
-  printf '  Keep the same rules and skills on every device, through a private git repo.\n\n'
+  printf '  Keep the same rules, skills and MCP servers on every device, through a\n'
+  printf '  private git repo.\n\n'
   printf '    init <repo>   first device: share this setup        (human only)\n'
   printf '    join <repo>   every other device                    (human only)\n'
   printf '    push          share changes made here               (human only)\n'
   printf '    pull          get changes made on other devices\n'
-  printf '    status        what is waiting, in each direction\n\n'
+  printf '    status        what is waiting, in each direction\n'
+  printf '    mcp           add, remove and list MCP servers\n\n'
 }
 
 cmd_fleet() {
@@ -527,6 +544,7 @@ cmd_fleet() {
     push)   fleet_push ;;
     pull)   fleet_pull "$@" ;;
     status) fleet_status ;;
+    mcp)    fleet_mcp "$@" ;;
     help|-h|--help) fleet_help ;;
     *) bad "unknown fleet command: $sub"; printf '\n'; fleet_help; return 1 ;;
   esac

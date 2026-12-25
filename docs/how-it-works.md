@@ -121,9 +121,9 @@ free.
 
 ## 5. The fleet
 
-`rules fleet` is optional. It shares the rules and skills between devices through
-one private git repo. For the rules file and for each skill, it compares three
-versions:
+`rules fleet` is optional. It shares the rules, skills and MCP servers between devices
+through one private git repo. For the rules file, each skill and each server, it
+compares three versions:
 
 | Version | What it is |
 |---|---|
@@ -142,9 +142,16 @@ and marks the rules as approved. If they do not, someone changed the repo withou
 the CLI, and nothing is applied until a person reads it and approves.
 
 **What this cannot do.** The fingerprint is not a signature. Anyone who can write
-to the repo and knows how this works can forge it, and skills can contain
-scripts your agents run. Treat write access to the fleet repo like access to your
+to the repo and knows how this works can forge it. Skills can contain scripts
+your agents run, and MCP servers are programs your tools start. Treat write access to the fleet repo like access to your
 devices.
+
+**MCP servers.** Tools store servers in different formats, so they cannot share
+one file through links the way the rules do. Each server is described once, in
+`~/.agents/mcp`, and written into each tool's own config. `rules` remembers which
+servers it added and only changes or removes those. Codex is the odd one out: its
+own `add` command starts a browser sign-in and waits, so the entry is written to
+its config file, checked by asking Codex to read it, and undone if that fails.
 
 ## The proposal flow
 

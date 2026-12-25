@@ -8,7 +8,7 @@
 #   rules show         print the rules
 #   rules check        link health + unapproved-edit detection
 #   rules sync         re-link into every agent config
-#   rules fleet        same rules and skills on every device
+#   rules fleet        same setup on every device
 #   rules project      which rules file wins in this directory
 #   rules hooks        hook status
 #   rules test         run the hook test suite
@@ -924,7 +924,7 @@ cmd_help() {
   printf '  %sSetup%s\n' "$C_B" "$C_RST"
   printf '    %sinit%s       create a starter rules file\n' "$C_C" "$C_RST"
   printf '    %ssync%s       re-link into every agent config\n' "$C_C" "$C_RST"
-  printf '    %sfleet%s      same rules and skills on every device\n\n' "$C_C" "$C_RST"
+  printf '    %sfleet%s      same setup on every device\n\n' "$C_C" "$C_RST"
 
   printf '  %sExamples%s\n' "$C_B" "$C_RST"
   printf '    %srules propose --section "Branch names" < new.txt%s\n' "$C_D" "$C_RST"
