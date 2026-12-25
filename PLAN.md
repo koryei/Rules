@@ -18,8 +18,9 @@ One pull request per version. Each runs on Linux and a Mac before it merges.
       fake one
 - [x] **0.9** Import MCP servers a tool already has
 - [x] **1.0**, first part: website, `SECURITY.md`, a protected `main`
-- [ ] **1.0**, last part: one to two weeks of real use on a Mac and a homeserver,
-      through a real GitHub repo. Then release it
+- [x] **1.0** released. The owner chose to release before the real-use test
+- [ ] Real use on a Mac and a homeserver, through a real GitHub repo, for one to
+      two weeks. Problems found become 1.0.x releases
 
 ## After 1.0
 
