@@ -100,6 +100,19 @@ Walk up from the current directory and report which rules file wins.
 
 Hook status and the last few blocks.
 
+### `rules history`
+
+The last 20 approved versions of your rules, when each was saved, and what
+happened. The newest 50 are kept, on this device only.
+
+### `rules undo [number]`
+
+**Human only.** Shows what would change, then goes back to the version before
+this one, or to the number you pick from `rules history`. If something changed the
+rules without approval, it goes back to the last version you approved.
+
+An undo is saved as a new version, so you can undo it as well.
+
 ### `rules log`
 
 The audit trail: who proposed, who accepted, who edited.

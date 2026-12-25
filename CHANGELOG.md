@@ -2,6 +2,14 @@
 
 What changed in each version, newest first.
 
+## 0.6.0
+
+A way back.
+
+- **`rules undo`** goes back to an earlier version of your rules, whether the
+  change came from an edit, a proposal, an import or the fleet.
+- **`rules history`** lists the versions you can go back to.
+
 ## 0.5.0
 
 Updating without surprises.

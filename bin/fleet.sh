@@ -459,13 +459,14 @@ fleet_apply() {
   fi
 
   if [ "$(fgit ls-tree "$1" AGENTS.md)" != "$(fgit ls-tree "$FLEET_LIVE" AGENTS.md)" ]; then
+    history_before_change
     # Copying, not moving, keeps ~/AGENTS.md a link if the person made it one.
     fgit cat-file blob "$1:AGENTS.md" > "$tmp" && cp "$tmp" "$CANON" || { rm -f "$tmp"; return 1; }
     rm -f "$tmp"
   fi
   # A person approved the fleet's rules on some device. That counts here too.
   if [ "$(fgit ls-tree "$1" AGENTS.md)" = "$(fgit ls-tree "$FLEET_REMOTE" AGENTS.md)" ]; then
-    hash_of "$CANON" > "$APPROVED"
+    mark_approved "received from the fleet"
   fi
   fleet_link_skills
 }

@@ -56,8 +56,9 @@ import_one() { # id name file copies
   esac
   case "$answer" in
     a|A)
+      history_before_change
       append_section "From $2" "$text"
-      hash_of "$CANON" > "$APPROVED"
+      mark_approved "imported rules from $2"
       audit "imported rules from $2" ;;
   esac
   # The text is copied, so the file can become a plain link or import now.

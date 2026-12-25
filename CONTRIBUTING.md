@@ -19,6 +19,7 @@ free, and it should stay that way.
 ./test/install.sh
 ./test/tools.sh
 ./test/update.sh
+./test/history.sh
 ./test/fleet.sh
 ./test/fleet-mcp.sh
 ./test/fleet-auto.sh
