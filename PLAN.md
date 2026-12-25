@@ -12,7 +12,7 @@ One pull request per version. Each runs on Linux and a Mac before it merges.
       an older device says "update Agent Rules" instead of reporting unapproved
       changes
 - [x] **0.6** `rules undo`: go back to the previous approved rules
-- [ ] **0.7** Git hooks: file names with spaces, and block history from any
+- [x] **0.7** Git hooks: file names with spaces, and block history from any
       install folder
 - [ ] **0.8** Signed approvals, so write access to the fleet repo is not enough to
       fake one

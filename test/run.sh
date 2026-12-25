@@ -67,6 +67,26 @@ git commit -qm "feat: add client" >/dev/null 2>&1
 t "github token blocked" 1 $?
 git restore --staged leak.js 2>/dev/null; rm -f leak.js
 
+# --- file names with spaces and accents ---
+try_file() { # name, then try to commit whatever was written to it
+  git add -f "$1"
+  git commit -qm "feat: add a file" >/dev/null 2>&1
+  local result=$?
+  git reset -q -- "$1" 2>/dev/null; rm -f "$1"
+  return "$result"
+}
+dd if=/dev/zero of="big file.bin" bs=1048576 count=6 2>/dev/null
+try_file "big file.bin"
+t "large file with a space in its name blocked" 1 $?
+
+mkdir -p "clés"; echo x > "clés/server.pem"
+try_file "clés/server.pem"
+t "key file in a folder with an accent blocked" 1 $?
+
+echo x > "notes about .env"
+try_file "notes about .env"
+t "harmless name that ends in .env allowed" 0 $?
+
 # --- conflict markers ---
 printf '<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> other\n' > c.txt; git add c.txt
 git commit -qm "feat: resolve" >/dev/null 2>&1

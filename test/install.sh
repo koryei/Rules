@@ -116,6 +116,8 @@ commit_on_main() {
     echo $?'
 }
 t "hooks fire from another install path" 1 "$(commit_on_main)"
+OUT="$(in_home rules hooks 2>&1)"
+t "blocks are listed from another install path" yes "$(said 'refusing to commit directly')"
 
 # A pointer that no longer resolves must not read as healthy.
 new_home stale
