@@ -418,6 +418,9 @@ cmd_dashboard() {
   else
     printf '   %s%-11s%s %s\n' "$C_D" "proposals" "$C_RST" "${C_M}$np waiting${C_RST}"
   fi
+  if fleet_joined; then
+    printf '   %s%-11s%s %s\n' "$C_D" "fleet" "$C_RST" "$(fleet_summary)"
+  fi
   printf '  %s%s%s\n' "$C_D" "$(rep '─' $((W-4)))" "$C_RST"
 
   if [ "$INTERACTIVE" != "1" ]; then

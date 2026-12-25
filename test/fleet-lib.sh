@@ -39,7 +39,7 @@ rules_text() { cat "$ROOT/$1/AGENTS.md"; }
 run() { # person? device answers args...
   local person=$1 home="$ROOT/$2" answers=$3; shift 3
   OUT="$(printf '%s' "$answers" | env -i HOME="$home" PATH="$PATH" TERM=dumb \
-    GIT_CONFIG_NOSYSTEM=1 PERSON="$person" "$home/app/bin/rules" "$@" 2>&1)"
+    GIT_CONFIG_NOSYSTEM=1 FLEET_LOCK_WAIT=1 PERSON="$person" "$home/app/bin/rules" "$@" 2>&1)"
   STATUS=$?
 }
 person() { run 1 "$@"; }

@@ -16,8 +16,9 @@ agent rules.
   Check any layout change at phone, tablet, laptop and landscape sizes.
 - `rules fleet` (`bin/fleet.sh`) shares rules, skills and MCP servers between
   devices through a private git repo. MCP servers (`bin/fleet-mcp.sh`) are
-  written into Claude Code, Codex and opencode. A background pull comes next; see
-  `PLAN.md`.
+  written into Claude Code, Codex and opencode. `bin/fleet-auto.sh` pulls on a
+  timer and `bin/fleet-devices.sh` lists how each device is doing. Decisions are
+  in `PLAN.md`.
 - Tests: `test/run.sh` (hooks), `test/install.sh` (installer) and
-  `test/fleet.sh` and `test/fleet-mcp.sh` (fleet). Product and
+  `test/fleet*.sh` (fleet). Product and
   design notes: `PRODUCT.md`, `DESIGN.md`.

@@ -126,6 +126,14 @@ mcp_missing() {
   done
 }
 
+# Every value this device still needs, on one line.
+mcp_all_missing() {
+  local name
+  for name in $(mcp_names); do
+    mcp_load "$name" >/dev/null && mcp_is_for_this_device && mcp_missing "$name"
+  done | sort -u | paste -sd ' ' -
+}
+
 # Swaps every ${NAME} for its value on this device.
 mcp_fill() {
   local rest=$1 out="" mark
@@ -390,9 +398,7 @@ mcp_remove() {
 mcp_keys() {
   local names name value
   require_fleet_human "mcp keys"
-  names=${1:-$(for name in $(mcp_names); do
-    mcp_load "$name" >/dev/null && mcp_is_for_this_device && mcp_missing "$name"
-  done | sort -u)}
+  names=${1:-$(mcp_all_missing)}
   if [ -z "$names" ]; then
     ok "every value is filled in"
     mcp_apply   # picks up files that were edited by hand

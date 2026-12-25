@@ -138,7 +138,10 @@ or `join`.
 | `rules fleet join <repo>` | **human only** | every other device: get the setup |
 | `rules fleet push` | **human only** | share changes made on this device |
 | `rules fleet pull` | anyone | get changes made on other devices |
-| `rules fleet status` | anyone | what is waiting, in each direction |
+| `rules fleet status` | anyone | what is waiting, and how every device is doing |
+| `rules fleet auto on [minutes]` | **human only** | pull in the background, every 30 minutes unless you say otherwise |
+| `rules fleet auto off` | **human only** | stop pulling in the background |
+| `rules fleet forget <device>` | **human only** | take a retired device off the list |
 | `rules fleet mcp` | see below | add, remove and list MCP servers |
 
 **Joining.** Where this device and the fleet differ, the fleet's version
@@ -172,6 +175,40 @@ shaped like a key. The check knows common formats, not every possible one.
 
 **Other tools.** Skills that arrive are linked into `~/.claude/skills` for Claude
 Code. Other tools see them if they read `~/.agents/skills`.
+
+### `rules fleet auto`
+
+Pulls on a timer, so a change you push reaches your other devices on its own.
+Turn it on once per device. It uses the system's own scheduler: systemd on Linux,
+launchd on a Mac. The shortest interval is 5 minutes.
+
+A background pull only applies approved changes. A conflict, or a change nobody
+approved, is left for you, and shows on the `rules` dashboard. Changes you make
+are never pushed on their own.
+
+- **Always-on Linux servers.** The timer normally runs only while you are logged
+  in. To keep it running, run `loginctl enable-linger` once.
+- **Repo access.** Nobody is there to type a password, so git has to work without
+  one. On Linux, the first pull runs right away and tells you if it does not
+  work. On a Mac, check `rules fleet status` after a minute.
+- **After installing a new AI tool** somewhere unusual, or moving the Agent Rules
+  folder, run `rules fleet auto on` again. The timer remembers where programs
+  were when you turned it on.
+
+### The device list
+
+`rules fleet status` ends with every device in the fleet:
+
+```
+  ✓ macbook (this one)       up to date                 seen just now
+  ! homeserver               2 behind                   seen 3h ago
+  ! studio                   a conflict needs a choice  seen 1d ago
+```
+
+A device reports after each pull and push. "Seen" is refreshed every six hours at
+most, so a few hours is normal. A device's name and the version it has are stored
+in the fleet repo. `rules fleet forget <device>` removes a device you no longer
+use; it does not touch that device's files or its access to the repo.
 
 ### `rules fleet mcp`
 
