@@ -7,7 +7,7 @@ One pull request per version. Each runs on Linux and a Mac before it merges.
 
 - [x] **0.2** Fleet sync, and every test suite on a Mac
 - [x] **0.3** Installing: only link tools that are used, import rules they have
-- [ ] **0.4** Leaving: `rules uninstall`, `rules fleet leave`
+- [x] **0.4** Leaving: `rules uninstall`, `rules fleet leave`
 - [ ] **0.5** Updating: `rules update`, and a format version in the fleet repo, so
       an older device says "update Agent Rules" instead of reporting unapproved
       changes

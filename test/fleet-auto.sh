@@ -182,6 +182,24 @@ touch "$ROOT/server/no-systemd"
 person server "" fleet auto on
 t "without a scheduler it explains cron" "1 yes" "$STATUS $(said 'crontab -e')"
 
+# --- leaving
+rm "$ROOT/twin/hostname"; echo laptop > "$ROOT/twin/hostname"
+skill twin local-only "not shared"
+person twin "" fleet auto on
+agent twin fleet leave
+t "an agent cannot leave" "1 yes" "$STATUS $([ -d "$ROOT/twin/app/state/fleet.git" ] && echo yes || echo no)"
+agent mac fleet status
+t "the device is on the list before it leaves" 1 "$(device_line laptop | grep -c .)"
+person twin "y
+" fleet leave
+t "leaving stops the background pulls" "0 0" "$STATUS $(units twin)"
+t "leaving keeps the files" "v6 not shared" "$(skill_text twin alpha) $(skill_text twin local-only)"
+agent mac fleet status
+t "a device that left is off the list" 0 "$(device_line laptop | grep -c .)"
+person twin "y
+" fleet join "$REMOTE"
+t "it can join again" 0 "$STATUS"
+
 touch "$ROOT/mac/is-a-mac"
 plist="$ROOT/mac/Library/LaunchAgents/agent-rules.fleet.plist"
 PATH="$PATH:/a&b" person mac "" fleet auto on

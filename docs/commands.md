@@ -128,6 +128,16 @@ removed.
 
 A tool that has its own rules file is left alone. See `rules import`.
 
+### `rules uninstall`
+
+**Human only.** Removes the `rules` command, the git hooks it installed, and this
+device's place in the fleet. You choose whether your AI tools keep their links to
+`~/AGENTS.md`, which works without Agent Rules.
+
+Your rules, skills, MCP servers and fleet repo stay. So does the folder you
+installed from, because it holds copies of files that were replaced. Delete it
+when you no longer need them.
+
 ### `rules import`
 
 **Human only.** If you already wrote rules for a tool, this shows them and asks
@@ -159,6 +169,7 @@ or `join`.
 | `rules fleet auto on [minutes]` | **human only** | pull in the background, every 30 minutes unless you say otherwise |
 | `rules fleet auto off` | **human only** | stop pulling in the background |
 | `rules fleet forget <device>` | **human only** | take a retired device off the list |
+| `rules fleet leave` | **human only** | disconnect this device, keep its files |
 | `rules fleet mcp` | see below | add, remove and list MCP servers |
 
 **Joining.** Where this device and the fleet differ, the fleet's version
