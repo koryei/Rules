@@ -11,7 +11,7 @@ One pull request per version. Each runs on Linux and a Mac before it merges.
 - [x] **0.5** Updating: `rules update`, and a format version in the fleet repo, so
       an older device says "update Agent Rules" instead of reporting unapproved
       changes
-- [ ] **0.6** `rules undo`: go back to the previous approved rules
+- [x] **0.6** `rules undo`: go back to the previous approved rules
 - [ ] **0.7** Git hooks: file names with spaces, and block history from any
       install folder
 - [ ] **0.8** Signed approvals, so write access to the fleet repo is not enough to

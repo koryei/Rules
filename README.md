@@ -156,6 +156,7 @@ project/AGENTS.md   or   project/CLAUDE.md     <- wins
 | `rules edit` | **human only** | edit sections in-terminal |
 | `rules review` | **human only** | accept or reject proposals |
 | `rules approve` | **human only** | mark current content approved |
+| `rules undo` | **human only** | go back to an earlier version of the rules |
 | `rules import` | **human only** | bring in rules a tool already has |
 | `rules propose` | agents | write a change request, applies nothing |
 | `rules show` | anyone | print the rules |
@@ -163,6 +164,7 @@ project/AGENTS.md   or   project/CLAUDE.md     <- wins
 | `rules project` | anyone | which rules file wins here |
 | `rules hooks` | anyone | hook status and recent blocks |
 | `rules log` | anyone | audit trail |
+| `rules history` | anyone | earlier versions of the rules |
 | `rules test` | anyone | run the hook test suite |
 | `rules sync` | anyone | re-link after installing a new tool |
 | `rules init` | anyone | create a starter rules file |
@@ -248,6 +250,7 @@ For the layer that cannot be bypassed at all, use GitHub rulesets:
 bin/rules                    the CLI
 bin/tools.sh                 the supported AI tools
 bin/sync-agent-rules.sh      link the rules into each of them
+bin/history.sh               rules history and rules undo
 bin/import.sh                rules import
 bin/update.sh                rules update
 bin/uninstall.sh             rules uninstall
@@ -264,6 +267,7 @@ test/run.sh                  hook test suite
 test/install.sh              installer tests
 test/tools.sh                tool detection and import tests
 test/update.sh               update tests
+test/history.sh              history and undo tests
 test/fleet.sh                fleet tests
 test/fleet-mcp.sh            MCP server tests
 test/fleet-auto.sh           background pull and device list tests

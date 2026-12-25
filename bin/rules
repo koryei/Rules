@@ -5,6 +5,8 @@
 #   rules edit         edit the rules in-terminal        (human only)
 #   rules propose      request a change, never applies it (agents use this)
 #   rules review       accept or reject proposals         (human only)
+#   rules undo         go back to an earlier version       (human only)
+#   rules history      earlier versions of the rules
 #   rules import       bring in rules a tool already has  (human only)
 #   rules show         print the rules
 #   rules check        link health + unapproved-edit detection
@@ -21,7 +23,7 @@
 # `rules propose` and wait for a human to run `rules review`.
 set -uo pipefail
 
-VERSION="0.5.0"
+VERSION="0.6.0"
 
 # Resolve our own location so the repo can live anywhere, not just
 # ~/.config/git-policy. Follows symlinks without needing readlink -f.
@@ -45,6 +47,8 @@ BLOCKS="$STATE/blocks.log"
 HOOKDIR="$RULES_HOME/hooks"
 # shellcheck source=bin/tools.sh
 . "$SELF_DIR/tools.sh"
+# shellcheck source=bin/history.sh
+. "$SELF_DIR/history.sh"
 
 # ---------------------------------------------------------------- ui --------
 ui_init() {
@@ -571,13 +575,14 @@ cmd_edit() {
   require_human
   ensure_dirs
   [ -f "$CANON" ] || { bad "no rules file at $CANON"; exit 1; }
+  history_before_change
 
   if [ "${1:-}" = "--full" ]; then
     local ed="${EDITOR:-${VISUAL:-nano}}"
     printf '\n  opening %s in %s\n' "$CANON" "$ed"
     printf '  %sthis is a human-only action%s\n\n' "$C_D" "$C_RST"
     "$ed" "$CANON"
-    hash_of "$CANON" > "$APPROVED"
+    mark_approved "edited (full file)"
     audit "edited (full file)"
     ok "saved and approved"
     return 0
@@ -611,7 +616,7 @@ EOF
       done
       if [ -s "$ntmp" ]; then
         append_section "$title" "$ntmp"
-        hash_of "$CANON" > "$APPROVED"
+        mark_approved "added section: $title"
         audit "added section: $title"
         printf '\n'; ok "added '$title'"
       else
@@ -647,7 +652,7 @@ EOF
       k=$(menu "This section will be empty. Delete it?" "d|delete it" "c|keep it")
       case "$k" in
         d|D) replace_range "$start" "$end" /dev/null
-             hash_of "$CANON" > "$APPROVED"
+             mark_approved "deleted section: $title"
              audit "deleted section: $title"
              printf '\n'; ok "deleted '$title'" ;;
         *)   dim "cancelled" ;;
@@ -667,7 +672,7 @@ EOF
     k=$(menu "Save this change?" "s|save" "c|cancel")
     case "$k" in
       s|S) apply_section_body "$start" "$end" "$tmp"
-           hash_of "$CANON" > "$APPROVED"
+           mark_approved "edited section: $title"
            audit "edited section: $title"
            printf '\n'; ok "saved '$title'" ;;
       *)   dim "cancelled" ;;
@@ -756,6 +761,7 @@ cmd_review() {
     return 0
   fi
 
+  history_before_change
   local f
   for f in $list; do
     banner "review"
@@ -841,7 +847,7 @@ EOF
             ;;
         esac
         rm -f "$body"
-        hash_of "$CANON" > "$APPROVED"
+        mark_approved "accepted proposal: $(basename "$f")"
         audit "accepted proposal: $(basename "$f")"
         rm -f "$f"
         printf '\n'; ok "accepted"
@@ -858,7 +864,7 @@ EOF
 cmd_approve() {
   require_human
   ensure_dirs
-  hash_of "$CANON" > "$APPROVED"
+  mark_approved "approved current content"
   audit "approved current content"
   ok "approved"
 }
@@ -890,7 +896,7 @@ Closest file wins. A project that needs different rules puts them in its own
 Never edit this file directly. Use `rules propose` and wait for a human to
 run `rules review`. Editing the global rules always requires human approval.
 EOF
-  hash_of "$CANON" > "$APPROVED"
+  mark_approved "initialised"
   audit "initialised"
   ok "created $CANON"
   printf '  %snext: rules sync%s\n\n' "$C_D" "$C_RST"
@@ -903,6 +909,7 @@ cmd_help() {
   printf '    %sedit%s       edit the rules, section by section\n' "$C_C" "$C_RST"
   printf '    %sreview%s     accept or reject proposals\n' "$C_C" "$C_RST"
   printf '    %sapprove%s    mark the current content as approved\n' "$C_C" "$C_RST"
+  printf '    %sundo%s       go back to an earlier version\n' "$C_C" "$C_RST"
   printf '    %simport%s     bring in rules a tool already has\n\n' "$C_C" "$C_RST"
 
   printf '  %sAgents use this%s\n' "$C_B" "$C_RST"
@@ -915,6 +922,7 @@ cmd_help() {
   printf '    %sproject%s    which rules file wins here\n' "$C_C" "$C_RST"
   printf '    %shooks%s      hook status and recent blocks\n' "$C_C" "$C_RST"
   printf '    %slog%s        audit trail\n' "$C_C" "$C_RST"
+  printf '    %shistory%s    earlier versions of the rules\n' "$C_C" "$C_RST"
   printf '    %stest%s       run the hook test suite\n' "$C_C" "$C_RST"
   printf '    %spath%s       print the rules file path\n\n' "$C_C" "$C_RST"
 
@@ -954,6 +962,8 @@ case "$cmd" in
   propose) cmd_propose "$@" ;;
   review)  cmd_review ;;
   approve) cmd_approve ;;
+  undo)    cmd_undo "$@" ;;
+  history) cmd_history ;;
   import)  cmd_import ;;
   show|cat) cmd_show ;;
   path)    cmd_path ;;
