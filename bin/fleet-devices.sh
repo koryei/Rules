@@ -24,13 +24,14 @@ fleet_device_id() {
 }
 
 # States: ok, keys (a server needs a value), choice (a conflict), approval,
-# offline, problem.
+# outdated, offline, problem.
 fleet_state_text() {
   case "$1" in
     ok)       echo "up to date" ;;
     keys)     echo "an MCP server needs a value" ;;
     choice)   echo "a conflict needs a choice" ;;
     approval) echo "changes need approval" ;;
+    outdated) echo "Agent Rules needs an update" ;;
     offline)  echo "could not reach the repo" ;;
     *)        echo "the last pull did not work" ;;
   esac

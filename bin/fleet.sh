@@ -26,6 +26,11 @@ FLEET_BASE="refs/heads/fleet"
 FLEET_REMOTE="refs/remotes/origin/fleet"
 FLEET_LIVE=""   # set by fleet_compare
 
+# How the fleet repo is laid out. Raise it when an older version of this program
+# would misread a newer repo. That version then asks for an update, instead of
+# guessing. Repos made before this number existed count as 1.
+FLEET_FORMAT=1
+
 SKILLS_PARENT="$HOME/.agents"
 SKILLS_DIR="$SKILLS_PARENT/skills"
 CLAUDE_SKILLS="$HOME/.claude/skills"
@@ -129,7 +134,8 @@ fleet_connect() {
     '.env*' '!.env.example' > "$FLEET_GIT/info/exclude"
 }
 
-# Gets the fleet's current version. Returns 2 if the repo is reachable but empty.
+# Gets the fleet's current version. Returns 2 if the repo is reachable but empty,
+# and 3 if a newer version of this program is needed to read it.
 fleet_fetch() {
   local rc
   fgit ls-remote --exit-code origin "$FLEET_BASE" >/dev/null
@@ -139,6 +145,17 @@ fleet_fetch() {
     bad "could not reach $(fgit remote get-url origin)"
     return 1
   fi
+  if [ "$(fleet_format "$FLEET_REMOTE")" -gt "$FLEET_FORMAT" ]; then
+    bad "the fleet uses a newer version of Agent Rules than this device"
+    dim "run: rules update"
+    return 3
+  fi
+}
+
+fleet_format() {
+  local found
+  found=$(fgit cat-file blob "$1:format" 2>/dev/null)
+  case "$found" in ''|*[!0-9]*) echo 1 ;; *) echo "$found" ;; esac
 }
 
 # ------------------------------------------------------------- comparing ----
@@ -274,10 +291,12 @@ fleet_approved() {
 # Saves a version to the fleet with its approval next to it. Only called after
 # a person said yes. Args: version, message.
 fleet_publish() {
-  local seal tree commit parent=""
+  local seal format tree commit parent=""
   seal=$(fleet_fingerprint "$1" | fgit hash-object -w --stdin) || return 1
+  format=$(echo "$FLEET_FORMAT" | fgit hash-object -w --stdin) || return 1
   tree=$({ fleet_fingerprint "$1"
-           printf '100644 blob %s\tapproved\n' "$seal"; } | fgit mktree) || return 1
+           printf '100644 blob %s\tapproved\n' "$seal"
+           printf '100644 blob %s\tformat\n' "$format"; } | fgit mktree) || return 1
   fgit rev-parse -q --verify "$FLEET_REMOTE" >/dev/null && parent="-p $FLEET_REMOTE"
   # shellcheck disable=SC2086  # parent is two words or none, on purpose
   commit=$(fgit -c user.name="$(hostname)" -c user.email="rules@localhost" \
@@ -489,6 +508,7 @@ fleet_init() {
   fleet_connect "${1:-}" || return 1
   fleet_fetch
   case $? in
+    3) return 1 ;;
     0) bad "that repo already holds a fleet. run: rules fleet join $1"; return 1 ;;
     1) return 1 ;;
   esac
@@ -503,7 +523,7 @@ fleet_join() {
   fleet_connect "${1:-}" || return 1
   fleet_fetch
   case $? in
-    1) return 1 ;;
+    1|3) return 1 ;;
     2) bad "that repo is empty. on the device with your setup, run: rules fleet init $1"; return 1 ;;
   esac
   fleet_receive fleet || return 1
@@ -528,7 +548,12 @@ fleet_pull() {
     *) bad "unknown option: $1"; return 1 ;;
   esac
   require_joined
-  fleet_fetch || { fleet_note offline; return 1; }
+  fleet_fetch
+  case $? in
+    0) ;;
+    3) fleet_note outdated; return 1 ;;
+    *) fleet_note offline; return 1 ;;
+  esac
   fleet_receive "$winner"
   case $? in
     0) fleet_note ok ;;
@@ -541,7 +566,12 @@ fleet_pull() {
 fleet_status() {
   local state missing
   require_joined
-  if fleet_fetch; then fleet_get_notes; else dim "showing what was known at the last contact"; fi
+  fleet_fetch
+  case $? in
+    0) fleet_get_notes ;;
+    3) return 1 ;;   # what follows would be a guess
+    *) dim "showing what was known at the last contact" ;;
+  esac
   fleet_compare || return 1
 
   row "repo" "$(fgit remote get-url origin)"
