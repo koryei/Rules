@@ -27,7 +27,7 @@ Do not edit ~/AGENTS.md directly. If you want to change the rules, run
 2. Run the installer, which:
    - links `rules` onto your `PATH` at `~/.local/bin/rules`
    - creates `~/AGENTS.md` if it does not exist
-   - symlinks that file into every agent config it finds
+   - symlinks that file into every supported AI tool it finds on the machine
    - installs the git hook dispatcher and sets `core.hooksPath`, unless you
      already have a hooks path or hooks of your own, which it leaves alone and
      reports
@@ -73,7 +73,7 @@ You want:
 ```
    rules file   ✓ ~/AGENTS.md
    approval     ✓ matches last human approval
-   tools        ✓ 9/9 linked
+   tools        ✓ 4/4 linked
    hooks        ✓ 3/3 active
 
   ✓ All checks passed.

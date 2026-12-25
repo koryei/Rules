@@ -1,4 +1,4 @@
-# Shared by the fleet tests: pretend devices, and a pretend remote.
+# Shared by the test suites: pretend devices, and a pretend remote.
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

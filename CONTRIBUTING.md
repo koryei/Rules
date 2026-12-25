@@ -17,6 +17,7 @@ free, and it should stay that way.
 ```sh
 ./test/run.sh
 ./test/install.sh
+./test/tools.sh
 ./test/fleet.sh
 ./test/fleet-mcp.sh
 ./test/fleet-auto.sh

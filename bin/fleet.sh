@@ -456,6 +456,8 @@ fleet_apply() {
 # link, the person may have wanted that.
 fleet_link_skills() {
   local path name link dead=0
+  # Do not make a folder for a tool that is not here.
+  [ -d "$HOME/.claude" ] || command -v claude >/dev/null 2>&1 || return 0
   mkdir -p "$CLAUDE_SKILLS"
   [ "$CLAUDE_SKILLS" -ef "$SKILLS_DIR" ] && return 0
 

@@ -5,6 +5,7 @@
 #   rules edit         edit the rules in-terminal        (human only)
 #   rules propose      request a change, never applies it (agents use this)
 #   rules review       accept or reject proposals         (human only)
+#   rules import       bring in rules a tool already has  (human only)
 #   rules show         print the rules
 #   rules check        link health + unapproved-edit detection
 #   rules sync         re-link into every agent config
@@ -18,7 +19,7 @@
 # `rules propose` and wait for a human to run `rules review`.
 set -uo pipefail
 
-VERSION="0.2.0"
+VERSION="0.3.0"
 
 # Resolve our own location so the repo can live anywhere, not just
 # ~/.config/git-policy. Follows symlinks without needing readlink -f.
@@ -34,20 +35,14 @@ resolve_self() {
 SELF_DIR=$(resolve_self)
 RULES_HOME="${RULES_HOME:-$(dirname "$SELF_DIR")}"
 CANON="${RULES_FILE:-$HOME/AGENTS.md}"
-LINK_TARGETS="$HOME/.codex/AGENTS.md
-$HOME/.vibe/AGENTS.md
-$HOME/.gemini/GEMINI.md
-$HOME/.config/opencode/AGENTS.md
-$HOME/.config/crush/CRUSH.md
-$HOME/.config/goose/.goosehints
-$HOME/.continue/rules/global.md
-$HOME/.codeium/windsurf/memories/global_rules.md"
 STATE="$RULES_HOME/state"
 PROPOSALS="$RULES_HOME/proposals"
 APPROVED="$STATE/approved.sha256"
 AUDIT="$STATE/audit.log"
 BLOCKS="$STATE/blocks.log"
 HOOKDIR="$RULES_HOME/hooks"
+# shellcheck source=bin/tools.sh
+. "$SELF_DIR/tools.sh"
 
 # ---------------------------------------------------------------- ui --------
 ui_init() {
@@ -278,17 +273,8 @@ agent_detected() {
   return 1
 }
 
-link_total() { printf '9'; }
-
-link_problems() {
-  local bad=0 f
-  for f in $LINK_TARGETS; do
-    if [ -L "$f" ] && [ "$(readlink "$f")" = "$CANON" ]; then :; else bad=$((bad+1)); fi
-  done
-  grep -qF "@$CANON" "$HOME/.claude/CLAUDE.md" 2>/dev/null || bad=$((bad+1))
-  printf '%s' "$bad"
-}
-
+link_total()    { tools_used | grep -c .; }
+link_problems() { tools_not_linked | grep -c .; }
 
 refuse_agent() {
   printf '\n'
@@ -407,7 +393,9 @@ cmd_dashboard() {
   else
     printf '   %s%-11s%s %s\n' "$C_D" "approved" "$C_RST" "${C_R}changed outside the CLI${C_RST} · $lines lines"
   fi
-  if [ "$bad" -eq 0 ]; then
+  if [ "$total" -eq 0 ]; then
+    printf '   %s%-11s%s %s\n' "$C_D" "tools" "$C_RST" "none found · after installing one, run: rules sync"
+  elif [ "$bad" -eq 0 ]; then
     printf '   %s%-11s%s %s\n' "$C_D" "tools" "$C_RST" "${C_G}$total/$total linked${C_RST}"
   else
     printf '   %s%-11s%s %s\n' "$C_D" "tools" "$C_RST" "${C_Y}$((total-bad))/$total linked${C_RST} · run: rules sync"
@@ -471,7 +459,9 @@ cmd_check() {
     problems=$((problems+1))
   fi
 
-  if [ "$bad_links" -eq 0 ]; then
+  if [ "$total" -eq 0 ]; then
+    printf '   %s%-12s%s %s\n' "$C_D" "tools" "$C_RST" "${C_G}✓${C_RST} none found · after installing one, run: rules sync"
+  elif [ "$bad_links" -eq 0 ]; then
     printf '   %s%-12s%s %s\n' "$C_D" "tools" "$C_RST" "${C_G}✓${C_RST} $total/$total linked"
   else
     printf '   %s%-12s%s %s\n' "$C_D" "tools" "$C_RST" "${C_R}✗${C_RST} $((total-bad_links))/$total linked · run: rules sync"
@@ -499,13 +489,13 @@ cmd_check() {
   fi
 
   if [ "$bad_links" -gt 0 ]; then
-    for f in $LINK_TARGETS; do
-      if [ -L "$f" ] && [ "$(readlink "$f")" = "$CANON" ]; then :; else
+    tools_not_linked | while IFS= read -r f; do
+      if [ -n "$(tool_own_rules "$f")" ]; then
+        printf '    %s✗%s %s has rules of its own · run: rules import\n' "$C_R" "$C_RST" "$f"
+      else
         printf '    %s✗%s %s\n' "$C_R" "$C_RST" "$f"
       fi
     done
-    grep -qF "@$CANON" "$HOME/.claude/CLAUDE.md" 2>/dev/null || \
-      printf '    %s✗%s %s\n' "$C_R" "$C_RST" "$HOME/.claude/CLAUDE.md (import missing)"
     printf '\n'
   fi
   return 1
@@ -910,7 +900,8 @@ cmd_help() {
   printf '  %sHuman only%s\n' "$C_B" "$C_RST"
   printf '    %sedit%s       edit the rules, section by section\n' "$C_C" "$C_RST"
   printf '    %sreview%s     accept or reject proposals\n' "$C_C" "$C_RST"
-  printf '    %sapprove%s    mark the current content as approved\n\n' "$C_C" "$C_RST"
+  printf '    %sapprove%s    mark the current content as approved\n' "$C_C" "$C_RST"
+  printf '    %simport%s     bring in rules a tool already has\n\n' "$C_C" "$C_RST"
 
   printf '  %sAgents use this%s\n' "$C_B" "$C_RST"
   printf '    %spropose%s    write a change request, applies nothing\n\n' "$C_C" "$C_RST"
@@ -938,7 +929,9 @@ cmd_help() {
   printf '  Agents are refused and pointed at %srules propose%s.\n\n' "$C_C" "$C_RST"
 }
 
-# --------------------------------------------------------------- fleet ------
+# ------------------------------------------------------- other commands ------
+# shellcheck source=bin/import.sh
+. "$SELF_DIR/import.sh"
 # shellcheck source=bin/fleet.sh
 . "$SELF_DIR/fleet.sh"
 
@@ -953,6 +946,7 @@ case "$cmd" in
   propose) cmd_propose "$@" ;;
   review)  cmd_review ;;
   approve) cmd_approve ;;
+  import)  cmd_import ;;
   show|cat) cmd_show ;;
   path)    cmd_path ;;
   check)   cmd_check ;;

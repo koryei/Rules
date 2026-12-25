@@ -10,7 +10,7 @@ if [ "$(uname -s)" != "Darwin" ] || [ "${CI:-}" != "true" ]; then
   printf '\n  skipped: this only runs on a throwaway Mac in CI\n\n'
   exit 0
 fi
-. "$(dirname "${BASH_SOURCE[0]}")/fleet-lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # This Mac: the CLI copy the helpers made, but with the real home folder.
 this_mac() { # answers args...

@@ -2,6 +2,15 @@
 
 What changed in each version, newest first.
 
+## 0.3.0
+
+Installing only touches what you use.
+
+- Only AI tools found on your machine are linked. Before, folders were created
+  for all nine, and links left that way are cleaned up by `rules sync`.
+- **`rules import`** brings in rules you already wrote for a tool.
+- `rules sync` respects `RULES_FILE`.
+
 ## 0.2.0
 
 The same setup on every device. This is the first tagged release.
