@@ -16,7 +16,7 @@ One pull request per version. Each runs on Linux and a Mac before it merges.
       install folder
 - [x] **0.8** Signed approvals, so write access to the fleet repo is not enough to
       fake one
-- [ ] **0.9** Import MCP servers a tool already has
+- [x] **0.9** Import MCP servers a tool already has
 - [ ] **1.0** Website, `SECURITY.md`, a protected `main`, and one to two weeks of
       real use on a Mac and a homeserver
 

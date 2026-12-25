@@ -202,8 +202,9 @@ rules fleet mcp add docs --url https://example.com/mcp
 rules fleet mcp add search --env SEARCH_KEY -- npx -y some-search-server
 ```
 
-This covers Claude Code, Codex and opencode. Keys are never shared: each device
-asks for its own with `rules fleet mcp keys`.
+This covers Claude Code, Codex and opencode. Already have servers in one of them?
+`rules fleet mcp import` goes through them and shares the ones you pick. Keys are
+never shared: each device asks for its own with `rules fleet mcp keys`.
 
 Use a **private** repo: whoever can read it can read everything else in it. A
 push stops if a file looks like it holds a password or key.
@@ -263,6 +264,7 @@ bin/update.sh                rules update
 bin/uninstall.sh             rules uninstall
 bin/fleet.sh                 rules fleet: share the setup between devices
 bin/fleet-mcp.sh             rules fleet mcp: one list of MCP servers
+bin/fleet-mcp-import.sh      rules fleet mcp import
 bin/fleet-auto.sh            rules fleet auto: background pulls
 bin/fleet-devices.sh         how every device is doing
 bin/fleet-trust.sh           signed approvals
@@ -279,6 +281,7 @@ test/history.sh              history and undo tests
 test/fleet.sh                fleet tests
 test/fleet-trust.sh          signed approval tests
 test/fleet-mcp.sh            MCP server tests
+test/fleet-mcp-import.sh     MCP import tests
 test/fleet-auto.sh           background pull and device list tests
 examples/AGENTS.md           a starter rules file
 docs/                        longer explanations

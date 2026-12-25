@@ -68,6 +68,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./test/fleet-mcp.sh
 
+      - name: Fleet MCP import tests
+        if: ${{ !cancelled() }}
+        run: ./test/fleet-mcp-import.sh
+
       - name: Fleet background tests
         if: ${{ !cancelled() }}
         run: ./test/fleet-auto.sh
