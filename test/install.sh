@@ -132,6 +132,45 @@ install_here
 t "an old dispatcher is replaced" yes "$(said 'replaced the old dispatcher')"
 t "an old dispatcher is replaced with one that works" "3/3 active" "$(active)"
 
+# Uninstalling. PERSON stands in for a human at a terminal, as in test/lib.sh.
+new_home_to_leave() {
+  new_home "$1"
+  mkdir -p "$H/.codex" "$H/.claude"
+  echo 'model = "x"' > "$H/.codex/config.toml"
+  echo "Be brief." > "$H/.claude/CLAUDE.md"
+  install_here
+  sed 's/^agent_detected() {$/&  [ "${PERSON:-0}" = 1 ] \&\& return 1/' \
+    "$REPO/bin/rules" > "$H/.config/git-policy/bin/rules"
+}
+uninstall_with() {
+  OUT="$(printf '%s\n' "$1" | env -i HOME="$H" PATH="$H/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    TERM=dumb GIT_CONFIG_NOSYSTEM=1 PERSON=1 "$H/.config/git-policy/bin/rules" uninstall 2>&1)"
+  STATUS=$?
+}
+there() { [ -e "$H/$1" ] || [ -L "$H/$1" ] && echo yes || echo no; }
+
+new_home_to_leave leaving
+echo "my rule" >> "$H/AGENTS.md"
+in_home rules uninstall >/dev/null 2>&1
+t "an agent cannot uninstall" yes "$(there .local/bin/rules)"
+uninstall_with n
+t "saying no uninstalls nothing" "1 yes yes" "$STATUS $(there .local/bin/rules) $(there .git-hooks/pre-commit)"
+uninstall_with r
+t "uninstall removes the command" "0 no" "$STATUS $(there .local/bin/rules)"
+t "uninstall gives git its own hooks back" "unset no" "$(hooks_path) $(there .git-hooks)"
+t "uninstall removes the links" no "$(there .codex/AGENTS.md)"
+t "uninstall keeps what the person wrote" "Be brief. my rule" \
+  "$(cat "$H/.claude/CLAUDE.md") $(tail -1 "$H/AGENTS.md")"
+install_here
+t "it can be installed again" "0 $H/.git-hooks" "$STATUS $(hooks_path)"
+
+new_home_to_leave keeping
+printf '#!/bin/sh\necho mine\n' > "$H/.git-hooks/my-hook"
+uninstall_with k
+t "the links can stay" yes "$(there .codex/AGENTS.md)"
+t "own hooks survive uninstalling" "yes no $H/.git-hooks" \
+  "$(there .git-hooks/my-hook) $(there .git-hooks/pre-commit) $(hooks_path)"
+
 rm -rf "$ROOT"
 printf '\n  %d passed' "$pass"
 [ "$fail" -eq 0 ] && { printf '\n\n'; exit 0; }

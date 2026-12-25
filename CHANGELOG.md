@@ -2,6 +2,14 @@
 
 What changed in each version, newest first.
 
+## 0.4.0
+
+Leaving is as easy as joining.
+
+- **`rules uninstall`** removes Agent Rules and undoes its changes to git and your
+  AI tools. Your rules, skills and MCP servers stay.
+- **`rules fleet leave`** disconnects one device and keeps its files.
+
 ## 0.3.0
 
 Installing only touches what you use.

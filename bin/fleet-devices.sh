@@ -113,6 +113,37 @@ fleet_forget() {
   ok "removed $1 from the list. its files are untouched"
 }
 
+# Disconnects this device. What it already has stays.
+fleet_leave() {
+  require_fleet_human leave
+  require_joined
+  printf '  This device stops sharing with the fleet, in both directions.\n'
+  printf '  Its rules, skills and MCP servers stay as they are now.\n'
+  case "$(menu "Leave the fleet?" "y|yes" "n|no")" in
+    y|Y) printf '\n' ;;
+    *)   printf '\n'; dim "cancelled"; return 1 ;;
+  esac
+  fleet_disconnect
+  audit "fleet: left"
+  ok "this device left the fleet"
+  dim "to join again: rules fleet join <private-repo>"
+}
+
+fleet_disconnect() {
+  local scheduler
+  if [ -f "$AUTO_EVERY" ]; then
+    scheduler=$(auto_scheduler)
+    [ "$scheduler" = "none" ] || "auto_remove_$scheduler"
+  fi
+  # Offline, this fails. Then the device stays on the list until someone runs
+  # "rules fleet forget" on another one.
+  fgit push -q origin ":$DEVICE_NOTES/$(fleet_device_id)" 2>/dev/null ||
+    dim "could not reach the repo, so other devices still list this one"
+  rm -rf "${FLEET_GIT:?}"
+  rm -f "${FLEET_INDEX:?}" "${FLEET_PLAN:?}" "${FLEET_PLAN:?}.own" "${FLEET_LAST:?}" \
+    "${FLEET_NOTED:?}" "${AUTO_EVERY:?}" "${AUTO_LOG:?}" "${STATE:?}/fleet.device"
+}
+
 # One line for the dashboard, from what is known without going online.
 fleet_summary() {
   local state last

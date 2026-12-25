@@ -578,6 +578,7 @@ fleet_help() {
   printf '    status        what is waiting, and how every device is doing\n'
   printf '    auto on       pull in the background; also: auto off  (human only)\n'
   printf '    forget <name> take a retired device off the list    (human only)\n'
+  printf '    leave         disconnect this device                (human only)\n'
   printf '    mcp           add, remove and list MCP servers\n\n'
 }
 
@@ -587,7 +588,7 @@ cmd_fleet() {
   banner "fleet"
   printf '\n'
   # "auto" is not on this list: turning it on runs a pull, which takes the lock.
-  case "$sub" in init|join|push|pull|status|mcp|forget) fleet_lock ;; esac
+  case "$sub" in init|join|push|pull|status|mcp|forget|leave) fleet_lock ;; esac
   case "$sub" in
     init)   fleet_init "$@" ;;
     join)   fleet_join "$@" ;;
@@ -597,6 +598,7 @@ cmd_fleet() {
     mcp)    fleet_mcp "$@" ;;
     auto)   fleet_auto "$@" ;;
     forget) fleet_forget "$@" ;;
+    leave)  fleet_leave ;;
     help|-h|--help) fleet_help ;;
     *) bad "unknown fleet command: $sub"; printf '\n'; fleet_help; return 1 ;;
   esac

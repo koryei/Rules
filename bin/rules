@@ -14,12 +14,13 @@
 #   rules hooks        hook status
 #   rules test         run the hook test suite
 #   rules log          audit trail
+#   rules uninstall    remove Agent Rules, keep your rules   (human only)
 #
 # Editing the global rules ALWAYS requires a human. Agents must use
 # `rules propose` and wait for a human to run `rules review`.
 set -uo pipefail
 
-VERSION="0.3.0"
+VERSION="0.4.0"
 
 # Resolve our own location so the repo can live anywhere, not just
 # ~/.config/git-policy. Follows symlinks without needing readlink -f.
@@ -919,7 +920,8 @@ cmd_help() {
   printf '  %sSetup%s\n' "$C_B" "$C_RST"
   printf '    %sinit%s       create a starter rules file\n' "$C_C" "$C_RST"
   printf '    %ssync%s       re-link into every agent config\n' "$C_C" "$C_RST"
-  printf '    %sfleet%s      same setup on every device\n\n' "$C_C" "$C_RST"
+  printf '    %sfleet%s      same setup on every device\n' "$C_C" "$C_RST"
+  printf '    %suninstall%s  remove Agent Rules, keep your rules (human only)\n\n' "$C_C" "$C_RST"
 
   printf '  %sExamples%s\n' "$C_B" "$C_RST"
   printf '    %srules propose --section "Branch names" < new.txt%s\n' "$C_D" "$C_RST"
@@ -934,6 +936,8 @@ cmd_help() {
 . "$SELF_DIR/import.sh"
 # shellcheck source=bin/fleet.sh
 . "$SELF_DIR/fleet.sh"
+# shellcheck source=bin/uninstall.sh
+. "$SELF_DIR/uninstall.sh"
 
 # -------------------------------------------------------------- dispatch ----
 ui_init
@@ -957,6 +961,7 @@ case "$cmd" in
   log)     cmd_log ;;
   test)    cmd_test ;;
   init)    cmd_init ;;
+  uninstall) cmd_uninstall ;;
   version|--version|-v) echo "rules $VERSION" ;;
   help|-h|--help) cmd_help ;;
   *) bad "unknown command: $cmd"; printf '  %srun: rules help%s\n\n' "$C_D" "$C_RST"; exit 1 ;;

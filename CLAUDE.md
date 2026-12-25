@@ -15,7 +15,8 @@ agent rules.
   never scrolls; the card scrolls inside itself when the prompt does not fit.
   Check any layout change at phone, tablet, laptop and landscape sizes.
 - The supported AI tools are listed once, in `bin/tools.sh`. Only tools found on
-  the machine are linked. `bin/import.sh` brings in rules they already have.
+  the machine are linked. `bin/import.sh` brings in rules they already have
+  and `bin/uninstall.sh` undoes the installer.
 - `rules fleet` (`bin/fleet.sh`) shares rules, skills and MCP servers between
   devices through a private git repo. MCP servers (`bin/fleet-mcp.sh`) are
   written into Claude Code, Codex and opencode. `bin/fleet-auto.sh` pulls on a
