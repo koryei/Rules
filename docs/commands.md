@@ -289,6 +289,7 @@ opencode, wherever they are installed.
 | `rules fleet mcp` | anyone | list the servers and what they still need |
 | `rules fleet mcp add <name> ...` | anyone | add a server on this device |
 | `rules fleet mcp remove <name>` | anyone | remove a server from this device |
+| `rules fleet mcp import` | **human only** | share servers a tool already has |
 | `rules fleet mcp keys [NAME]` | **human only** | type in secret values, or change one |
 
 ```sh
@@ -312,8 +313,16 @@ refused, going by names such as `API_KEY` or `--token`.
 limit a server, add `--only mac`, `--only linux` or `--only <device name>`. Repeat
 it for more than one. `rules fleet status` shows the device name.
 
-**Servers you already have.** If a tool already has a server with the same name
-that you set up yourself, yours is left alone.
+**Servers you already have.** `rules fleet mcp import` reads the servers in Claude
+Code, Codex and opencode, and asks about each one. The ones you pick are added to
+your other tools too. They keep working as they are in the tool they came from.
+
+Values such as keys stay on this device, and only a name for them is shared.
+Anything that is not plainly harmless is treated as a key, so your other devices
+may ask for a value that is not a secret. A server is skipped, with the reason, if
+its key is part of its address or command.
+
+Servers you do not import are left alone, also if a shared one has the same name.
 
 **Signing in.** Servers that use a browser sign-in need one in each tool, on each
 device. The command to run is shown when the server is added.

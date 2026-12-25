@@ -2,6 +2,14 @@
 
 What changed in each version, newest first.
 
+## 0.9.0
+
+Start from the MCP servers you already have.
+
+- **`rules fleet mcp import`** goes through the servers in Claude Code, Codex and
+  opencode, and shares the ones you pick with every tool and device. Keys stay on
+  the device they are on.
+
 ## 0.8.0
 
 Write access to your fleet repo is no longer enough to change your devices.

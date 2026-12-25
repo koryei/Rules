@@ -22,6 +22,8 @@ MCP_ADDED="$STATE/fleet.mcp"   # tool<TAB>server<TAB>id of what was added
 MCP_TOOLS="claude codex opencode"
 SECRET_WORDS='(key|token|secret|password|passwd|authorization|credential|cookie)$'
 OPENCODE_CONFIG_FILE="$HOME/.config/opencode/opencode.json"
+# shellcheck source=bin/fleet-mcp-import.sh
+. "$SELF_DIR/fleet-mcp-import.sh"
 
 # --------------------------------------------------------- reading files ----
 # Reads one server file into the M_ variables. Prints why if it cannot be used.
@@ -112,6 +114,13 @@ mcp_names() { [ -d "$MCP_DIR" ] && ls "$MCP_DIR" | tr ' ' '+'; return 0; }
 mcp_value() {
   if [ "$1" = "HOME" ]; then printf '%s' "$HOME"; return; fi
   sed -n "s/^$1=//p" "$MCP_KEYS" 2>/dev/null
+}
+
+# Keeps a value on this device, in a file only this user can read.
+mcp_store_value() { # name value
+  ( umask 077
+    { grep -v "^$1=" "$MCP_KEYS" 2>/dev/null; printf '%s=%s\n' "$1" "$2"; } > "$MCP_KEYS.new"
+    mv "$MCP_KEYS.new" "$MCP_KEYS" )
 }
 
 # The ${NAME}s a server uses.
@@ -413,9 +422,7 @@ mcp_keys() {
     IFS= read -rs value
     printf '\n'
     [ -n "$value" ] || continue
-    ( umask 077
-      { grep -v "^$name=" "$MCP_KEYS" 2>/dev/null; printf '%s=%s\n' "$name" "$value"; } > "$MCP_KEYS.new"
-      mv "$MCP_KEYS.new" "$MCP_KEYS" )
+    mcp_store_value "$name" "$value"
   done
   printf '\n'
   mcp_apply
@@ -427,6 +434,7 @@ mcp_help() {
   printf '    mcp add <name> --url <url> [--header "Name: value"]\n'
   printf '    mcp add <name> [--env NAME] -- <command> [args]\n'
   printf '    mcp remove <name>\n'
+  printf '    mcp import                share servers a tool already has (human only)\n'
   printf '    mcp keys [NAME]           type in secret values      (human only)\n\n'
   printf '  Write a secret as ${NAME}: its value is asked for on each device and\n'
   printf '  never shared. Add --only mac, linux or a device name to limit a server.\n'
@@ -440,6 +448,7 @@ fleet_mcp() {
     add)    mcp_add "$@" ;;
     remove) mcp_remove "$@" ;;
     keys)   mcp_keys "$@" ;;
+    import) mcp_import ;;
     help|-h|--help) mcp_help ;;
     *) bad "unknown mcp command: $sub"; printf '\n'; mcp_help; return 1 ;;
   esac

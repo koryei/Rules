@@ -23,6 +23,7 @@ free, and it should stay that way.
 ./test/fleet.sh
 ./test/fleet-trust.sh
 ./test/fleet-mcp.sh
+./test/fleet-mcp-import.sh
 ./test/fleet-auto.sh
 ```
 
