@@ -1,4 +1,61 @@
-# Plan: one-page website
+# Plan: fleet sync
+
+Goal: rules, skills and MCP servers are the same on every device a person owns,
+whether that is a Mac and a homeserver or twelve machines. A change is approved
+once, on one device, and the others can pull it.
+
+## How it works
+
+One private git repo holds the setup. Every device pushes to it and pulls from
+it. Devices never talk to each other, so the number of devices does not matter.
+Any git remote works: a private GitHub repo, or a bare repo on a homeserver.
+
+```
+rules fleet init <private-repo>    first device: share this setup
+rules fleet join <private-repo>    every other device
+rules fleet push                   share changes made here
+rules fleet pull                   get changes made elsewhere
+rules fleet status                 what is waiting, in each direction
+```
+
+## Decisions
+
+- **Name:** `rules fleet`. `rules sync` already means "re-link the tools on this
+  machine".
+- **Opt-in:** nothing leaves a machine until a person runs `init` or `join`.
+- **The unit is a whole skill.** Two devices editing different skills never
+  conflict. Two devices editing the same skill, or the rules, do, and the person
+  picks a side. Nothing is merged line by line, because a merged result is
+  something nobody approved.
+- **Approval travels.** `push` records a fingerprint of the approved content
+  next to it. A device that pulls accepts matching content without asking again.
+  Content without a matching fingerprint is only applied after a person reviews
+  it.
+- **Who can run what:** sharing, joining and picking a side in a conflict need a
+  person. Pulling approved content and `status` do not.
+- **Limit:** the fingerprint catches changes made around the CLI. It is not a
+  signature. Whoever can write to the fleet repo and wants to forge it, can.
+  Signed approvals are a possible later step.
+- **Secrets:** a push stops if a file is named like a secret or contains
+  something shaped like one. MCP entries will name the keys they need, never
+  hold the values.
+- **Leaving things out:** a `.gitignore` in `~/.agents/skills`. It is shared with
+  the fleet, so every device leaves out the same files.
+- **Not shared:** a skill that is a link or its own git repo, and skills that
+  live only in `~/.claude/skills`.
+
+## Steps
+
+- [ ] PR 1: rules and skills, with manual push and pull
+- [ ] PR 2: MCP servers: one shared list, added through each tool's own command
+      where it has one, keys entered once per device, entries that apply to some
+      devices only
+- [ ] PR 3: a background pull on a timer, and which devices are behind in
+      `rules fleet status`
+
+---
+
+# Done: one-page website
 
 Goal: the visitor copies the setup prompt and their agent installs Agent Rules.
 
